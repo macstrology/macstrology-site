@@ -149,3 +149,47 @@ function loadDailyHoroscopes(){
 }
 $('#horoscopeSign')?.addEventListener('change',renderDailyHoroscopes);
 loadDailyHoroscopes();
+
+
+/* Live astronomical positions from the MACstrology Swiss Ephemeris API. */
+async function loadLiveSky(){
+  const statusEl = $('#skyStatus');
+  const dataEl = $('#skyData');
+  const updatedEl = $('#skyUpdated');
+  if(!dataEl) return;
+  const apiBase = 'https://macstrology-site.onrender.com';
+  const names = {
+    Sun:'Güneş', Moon:'Ay', Mercury:'Merkür', Venus:'Venüs', Mars:'Mars',
+    Jupiter:'Jüpiter', Saturn:'Satürn', Uranus:'Uranüs', Neptune:'Neptün', Pluto:'Plüton'
+  };
+  try{
+    if(statusEl) statusEl.textContent='Gerçek gökyüzü verileri alınıyor…';
+    const response = await fetch(apiBase + '/api/sky/today', {headers:{'Accept':'application/json'}});
+    if(!response.ok) throw new Error('API yanıtı: '+response.status);
+    const result = await response.json();
+    if(!result.planets || !result.planets.Sun || !result.planets.Moon) throw new Error('Gezegen verileri eksik');
+    dataEl.innerHTML='';
+    ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn'].forEach(key=>{
+      const body=result.planets[key];
+      if(!body) return;
+      const line=document.createElement('div');
+      line.className='sky-position';
+      const label=document.createElement('span');
+      label.textContent=names[key];
+      const value=document.createElement('strong');
+      value.textContent=body.sign+' '+body.degree+'° '+String(body.minute).padStart(2,'0')+'\u2032'+(body.retrograde?' ℞':'');
+      line.append(label,value);
+      dataEl.append(line);
+    });
+    if(statusEl) statusEl.textContent='Gezegen konumları güncel';
+    if(updatedEl){
+      const timestamp=new Date(result.datetime_utc);
+      updatedEl.textContent='Swiss Ephemeris 3 · '+new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(timestamp)+' · UTC+3';
+    }
+  }catch(error){
+    if(statusEl) statusEl.textContent='Gökyüzü verilerine şu anda ulaşılamıyor';
+    dataEl.textContent='Sunucu uyku modundan uyanıyor olabilir. Biraz sonra sayfayı yenileyebilirsin.';
+    if(updatedEl) updatedEl.textContent='Astronomik veri bağlantısı yeniden denenecek.';
+  }
+}
+loadLiveSky();
