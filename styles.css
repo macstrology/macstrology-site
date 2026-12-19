@@ -37,3 +37,21 @@
     margin-top:14px;
   }
 }
+
+
+/* Daily horoscope cards */
+.daily-horoscopes{padding:82px clamp(20px,7vw,100px);background:linear-gradient(145deg,#0a1a34,#101a32 60%,#211a32);border-block:1px solid var(--line)}
+.daily-heading{max-width:1200px;margin:0 auto;display:flex;align-items:end;justify-content:space-between;gap:28px}
+.daily-heading h2{font:500 clamp(38px,5vw,56px)/1 'Cormorant Garamond',serif;margin:14px 0;color:var(--ink)}
+.horoscope-filter{display:grid;gap:8px;min-width:190px;color:var(--gold);font-size:12px}
+.horoscope-filter select{padding:12px 14px;background:#07152d;color:var(--ink);border:1px solid var(--line);border-radius:3px;font:inherit}
+.horoscope-date{max-width:1200px;margin:28px auto 16px;color:var(--gold);font-size:12px;letter-spacing:1px}
+.horoscope-grid{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.horoscope-card{padding:20px;border:1px solid var(--line);background:linear-gradient(145deg,rgba(28,45,76,.82),rgba(22,22,48,.8));min-height:190px}
+.horoscope-card h3{font:500 25px 'Cormorant Garamond',serif;color:var(--gold);margin:0 0 10px}
+.horoscope-card p{color:var(--muted);font-size:13px;line-height:1.75;margin:0}
+.horoscope-loading,.horoscope-error{grid-column:1/-1;padding:24px;border:1px solid var(--line);color:var(--muted);line-height:1.7}
+.horoscope-credit{max-width:1200px;margin:22px auto 0;text-align:right;color:var(--muted);font-size:11px}
+.horoscope-credit a{color:var(--gold);text-decoration:underline}
+@media(max-width:850px){.horoscope-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.daily-heading{align-items:stretch;flex-direction:column}.horoscope-filter{max-width:100%}}
+@media(max-width:480px){.daily-horoscopes{padding:58px 18px}.horoscope-grid{grid-template-columns:1fr}.horoscope-card{min-height:0}.horoscope-date{margin-top:20px}}
