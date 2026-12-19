@@ -144,3 +144,131 @@ def daily_sky(request: DailySkyRequest) -> dict[str, Any]:
         "moon_phase_angle_degrees": round(float(moon_phase[0]), 4),
         "notice": "Astronomical data; any astrological interpretation is a separate, non-scientific layer.",
     }
+
+
+SIGN_KEYS = [
+    "aries", "taurus", "gemini", "cancer", "leo", "virgo",
+    "libra", "scorpio", "sagittarius", "capricorn", "aquarius", "pisces",
+]
+SIGN_SYMBOLS = ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"]
+HOUSE_THEMES = {
+    1: "kişisel duruşun, başlangıçların ve kendini ifade etme biçimin",
+    2: "maddi kaynakların, özdeğerin ve sahip olduklarını yönetme biçimin",
+    3: "iletişim, öğrenme, yakın çevre ve günlük hareketlilik",
+    4: "ev, aile, kökler ve iç dünyandaki güven ihtiyacı",
+    5: "yaratıcılık, keyif, romantizm ve kendini özgürce ortaya koyma",
+    6: "iş düzeni, günlük sorumluluklar, alışkanlıklar ve bedenine bakım",
+    7: "ikili ilişkiler, ortaklıklar ve karşılıklı beklentiler",
+    8: "paylaşılan kaynaklar, mahremiyet, dönüşüm ve derin bağlar",
+    9: "eğitim, uzaklar, inançlar ve dünyaya bakışın",
+    10: "kariyer, toplumsal hedefler ve görünür sorumluluklar",
+    11: "arkadaşlıklar, ekipler, topluluklar ve gelecek hedefleri",
+    12: "dinlenme, içe dönüş, kapanışlar ve perde arkasında kalan konular",
+}
+PLANET_LABELS = {
+    "Sun": "Güneş", "Moon": "Ay", "Mercury": "Merkür", "Venus": "Venüs",
+    "Mars": "Mars", "Jupiter": "Jüpiter", "Saturn": "Satürn",
+    "Uranus": "Uranüs", "Neptune": "Neptün", "Pluto": "Plüton",
+}
+PLANET_THEMES = {
+    "Sun": "odak ve canlılık", "Moon": "duygusal ihtiyaçlar ve günlük ritim",
+    "Mercury": "iletişim ve zihinsel planlar", "Venus": "ilişkiler, uyum ve değerler",
+    "Mars": "harekete geçme ve mücadele biçimi", "Jupiter": "büyüme ve yeni ufuklar",
+    "Saturn": "sorumluluk, sınırlar ve yapı kurma",
+    "Uranus": "yenilik ve özgürleşme ihtiyacı", "Neptune": "hayal gücü ve belirsizlikleri ayırt etme",
+    "Pluto": "derin dönüşüm ve güç dengeleri",
+}
+
+def angular_distance(a: float, b: float) -> float:
+    return abs((a - b + 180.0) % 360.0 - 180.0)
+
+def transit_aspects(bodies: dict[str, Any]) -> list[dict[str, Any]]:
+    targets = [(0, "kavuşum"), (60, "altmışlık"), (90, "kare"), (120, "üçgen"), (180, "karşıt")]
+    names = list(bodies.keys())
+    found = []
+    for i, first in enumerate(names):
+        for second in names[i + 1:]:
+            separation = angular_distance(bodies[first]["longitude"], bodies[second]["longitude"])
+            for exact, label in targets:
+                orb = abs(separation - exact)
+                limit = 6 if exact in (0, 180, 90) else 4
+                if orb <= limit:
+                    found.append({
+                        "first": first, "second": second, "aspect": label,
+                        "angle": round(separation, 2), "orb": round(orb, 2)
+                    })
+                    break
+    return found
+
+@app.post("/api/horoscope/daily")
+def daily_horoscope(request: DailySkyRequest) -> dict[str, Any]:
+    """Create rule-based daily astrology readings from actual current transits.
+
+    Uses whole-sign houses from each solar sign as a general-interest proxy.
+    This is not a personalized natal-chart transit reading.
+    """
+    moment = request.datetime_utc or datetime.now(timezone.utc)
+    jd = to_julian_day(moment)
+    try:
+        bodies = calculate_bodies(jd)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Ephemeris calculation failed: {exc}") from exc
+
+    aspects = transit_aspects(bodies)
+    readings = []
+    for sign_index, sign_name in enumerate(ZODIAC):
+        placements = []
+        for planet in ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"):
+            body = bodies[planet]
+            house = ((int(body["longitude"] // 30) - sign_index) % 12) + 1
+            placements.append({
+                "planet": planet,
+                "planet_name": PLANET_LABELS[planet],
+                "transit_sign": body["sign"],
+                "degree": body["degree"],
+                "minute": body["minute"],
+                "house_from_sun_sign": house,
+                "house_theme": HOUSE_THEMES[house],
+                "retrograde": body["retrograde"],
+            })
+
+        focus = [p for p in placements if p["planet"] in ("Sun", "Moon", "Mercury", "Venus", "Mars")]
+        lead = focus[0]
+        second = focus[1]
+        third = next((p for p in placements if p["planet"] in ("Jupiter", "Saturn")), placements[-1])
+        sentence_one = (
+            f"{lead['planet_name']} {lead['transit_sign']} burcunda ve Güneş burcuna göre "
+            f"{lead['house_from_sun_sign']}. ev alanında. Bugünün ana odağı {lead['house_theme']}; "
+            f"{PLANET_THEMES[lead['planet']]} başlıklarını gözden geçirebilirsin."
+        )
+        sentence_two = (
+            f"{second['planet_name']} {second['transit_sign']} burcunda "
+            f"{second['house_from_sun_sign']}. ev konularını vurguluyor: {second['house_theme']}. "
+            f"Bu alanlarda acele varsayımlar yerine açık iletişim ve somut bilgi yardımcı olabilir."
+        )
+        retro_note = " Retro hareket, bu temada yeniden değerlendirme ve gözden geçirme yaklaşımını öne çıkarır." if third["retrograde"] else ""
+        sentence_three = (
+            f"{third['planet_name']} geçişi {third['house_from_sun_sign']}. evindeki "
+            f"{third['house_theme']} konusunu gündeme taşıyor.{retro_note}"
+        )
+        relevant_aspects = [
+            a for a in aspects
+            if a["first"] in ("Sun", "Moon", "Mercury", "Venus", "Mars")
+            and a["second"] in ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn")
+        ][:3]
+        readings.append({
+            "key": SIGN_KEYS[sign_index],
+            "name": sign_name,
+            "symbol": SIGN_SYMBOLS[sign_index],
+            "text": " ".join([sentence_one, sentence_two, sentence_three]),
+            "transits": placements,
+            "aspects": relevant_aspects,
+        })
+
+    return {
+        "engine": "Swiss Ephemeris 3 + MACstrology rule-based interpretation engine",
+        "datetime_utc": moment.astimezone(timezone.utc).isoformat(),
+        "method": "Tropical zodiac; whole-sign houses counted from solar sign; major geocentric transit aspects.",
+        "readings": readings,
+        "notice": "General solar-sign interpretation, not a personalized natal-chart reading. Astrology is not a scientifically established prediction method.",
+    }
