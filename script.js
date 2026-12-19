@@ -43,80 +43,8 @@ document.addEventListener('click',e=>{if(e.target.id==='premiumNotify'){notify('
 
 
 /* MACstrology original daily horoscope content — no external publisher or advertising. */
-const horoscopeSigns = [
-  ['aries','Koç','♈',[
-    'Bugün bekleyen bir işi başlatmak için enerjin yüksek. Her şeyi aynı anda çözmeye çalışma; ilk somut adım yeterli.',
-    'İletişimde doğrudanlığın işini kolaylaştırabilir. Yine de önemli bir konuşmada karşındakini dinlemek için kendine zaman tanı.',
-    'Kariyerinde inisiyatif almak isteyebilirsin. Acele karar vermek yerine hedefini ve önceliğini netleştir.',
-    'Kendine ayıracağın kısa bir mola motivasyonunu tazeleyebilir. Günün temposunu sen belirle.'
-  ]],
-  ['taurus','Boğa','♉',[
-    'Bugün güven ve istikrar arayışın öne çıkıyor. Küçük ama düzenli bir adım uzun vadede daha iyi hissettirebilir.',
-    'Maddi konularda plan yapmak için uygun bir gün. İhtiyaçlarınla isteklerini birbirinden ayırmayı dene.',
-    'Yakın ilişkilerinde sakin ve açık bir iletişim kurabilirsin. Duygularını ertelemeden, yumuşakça ifade et.',
-    'Konfor alanından küçük bir adımla çıkmak yeni bir fikir getirebilir. Değişimin tamamını bugün yapmak zorunda değilsin.'
-  ]],
-  ['gemini','İkizler','♊',[
-    'Merakın bugün sana yeni bir kapı açabilir. Bir süredir ertelediğin konuşmayı veya araştırmayı başlat.',
-    'Aynı anda çok fazla konuya dağılmamaya dikkat et. Önceliklerini yazmak zihnini toparlayabilir.',
-    'Sosyal çevrenden gelecek bir fikir ufkunu genişletebilir. Duyduğun her şeyi kendi süzgecinden geçir.',
-    'Bugün öğrenmek ve paylaşmak için güzel bir alan var. Küçük bir bilgi alışverişi büyük bir ilham verebilir.'
-  ]],
-  ['cancer','Yengeç','♋',[
-    'Duygusal ihtiyaçlarını fark etmek bugün önemli. Herkesi düşünürken kendine de aynı özeni göstermeyi unutma.',
-    'Ev ve aile konuları gündeminde olabilir. Sakin bir konuşma, bir süredir birikenleri hafifletebilir.',
-    'İşlerinde sezgilerin kadar somut verileri de dikkate al. Böylece daha dengeli bir karar verebilirsin.',
-    'Bugün dinlenmek de üretkenliğin bir parçası. Kendine güvenli ve huzurlu bir alan aç.'
-  ]],
-  ['leo','Aslan','♌',[
-    'Kendini ifade etmek için istekli olabilirsin. Parlamak için başkalarını gölgede bırakman gerekmediğini hatırla.',
-    'Yaratıcı bir fikir gününe renk katabilir. Onu küçük bir plana dönüştürerek ilerlet.',
-    'İlişkilerinde takdir etmek ve takdir görmek öne çıkabilir. Beklentini açıkça söylemek yanlış anlaşılmaları azaltır.',
-    'Sorumluluklarını paylaşmak yükünü hafifletebilir. Her şeyi tek başına üstlenmek zorunda değilsin.'
-  ]],
-  ['virgo','Başak','♍',[
-    'Detaylara dikkat etmen bugün avantaj sağlayabilir. Ancak kusursuzluk arayışının ilerlemene engel olmasına izin verme.',
-    'Günlük düzeninde küçük bir iyileştirme yapmak zihnini rahatlatabilir. En basit adımdan başla.',
-    'Bir işi tamamlamak için planını sadeleştir. Önce gerçekten önemli olanı bitir.',
-    'Kendine karşı daha anlayışlı ol. Bugün gösterdiğin çaba, sonuç kadar değerli.'
-  ]],
-  ['libra','Terazi','♎',[
-    'Denge kurma ihtiyacın öne çıkıyor. Başkalarını memnun ederken kendi sınırlarını da koru.',
-    'Bir ilişkide açık ve nazik bir konuşma rahatlama sağlayabilir. Varsaymak yerine sormayı seç.',
-    'Estetik veya yaratıcı bir uğraş sana iyi gelebilir. Gün içinde kendine küçük bir keyif alanı ayır.',
-    'Kararsız kaldığında seçeneklerini yazıp önceliklerine göre değerlendir. Herkesi aynı anda memnun etmek zorunda değilsin.'
-  ]],
-  ['scorpio','Akrep','♏',[
-    'Derinleşmek istediğin bir konuya odaklanabilirsin. Bilgi toplarken acele sonuçlara varmaktan kaçın.',
-    'Bugün sınırlarını netleştirmek sana iyi gelebilir. Güven, açık ve tutarlı davranışlarla güçlenir.',
-    'Bir hedefin için strateji oluştur. Her planı herkesle paylaşmak zorunda değilsin; adımlarını sağlamlaştır.',
-    'Duygularını bastırmak yerine anlamaya çalış. Kendine dürüst olmak yeni bir bakış açısı kazandırabilir.'
-  ]],
-  ['sagittarius','Yay','♐',[
-    'Yeni şeyler keşfetme isteğin artabilir. Büyük bir değişimden önce küçük bir araştırma gezisi bile ilham verebilir.',
-    'Hedeflerini büyütürken gerçekçi bir takvim belirle. Özgürlük, iyi bir planla daha sürdürülebilir olur.',
-    'Eğitim, seyahat veya yeni bir beceri gündemine gelebilir. Merak ettiğin konuda ilk adımı at.',
-    'Açık sözlülüğünü nezaketle birleştirmek bugün işini kolaylaştırır. Her fikrin aynı anda söylenmesi gerekmez.'
-  ]],
-  ['capricorn','Oğlak','♑',[
-    'Sorumlulukların yoğunlaşabilir. Öncelik sırası belirlemek ve gerektiğinde destek istemek verimini artırır.',
-    'Uzun vadeli bir hedefini gözden geçirmek için iyi bir gün. Küçük ilerlemeleri de başarı olarak gör.',
-    'İş ve özel yaşam arasında daha dengeli bir tempo kurmaya çalış. Dinlenmek planının parçası olsun.',
-    'Deneyimin sana yol gösterebilir; yine de yeni yöntemlere açık kal. Esnek olmak gücünü azaltmaz.'
-  ]],
-  ['aquarius','Kova','♒',[
-    'Farklı düşünme biçimin yeni bir çözüm üretebilir. Fikrini paylaşırken uygulanabilir bir örnek de sun.',
-    'Arkadaşlıklar ve ekip çalışmaları gündeminde olabilir. Ortak hedefi netleştirmek iş birliğini güçlendirir.',
-    'Rutin dışına çıkmak zihnini canlandırabilir. Küçük bir yenilik bile gününe hareket katabilir.',
-    'Bağımsızlık ihtiyacınla yakınlık ihtiyacını birlikte değerlendirebilirsin. Açık iletişim denge kurmana yardım eder.'
-  ]],
-  ['pisces','Balık','♓',[
-    'Hayal gücün bugün güçlü olabilir. İlhamını somut bir not veya küçük bir üretimle destekle.',
-    'Başkalarının duygularını üstlenmemeye dikkat et. Şefkat göstermek, kendi sınırlarından vazgeçmek değildir.',
-    'Yaratıcı veya ruhsal bir uğraş sana iyi gelebilir. Kendine sessiz ve sakin bir zaman ayır.',
-    'Önemli bir karar öncesinde hislerini gerçeklerle birlikte değerlendir. Hem kalbine hem de bilgine alan aç.'
-  ]]
-];
+
+/* Daily horoscope readings generated from live Swiss Ephemeris transits. */
 let dailyHoroscopeItems = [];
 function renderDailyHoroscopes(){
   const grid = $('#horoscopeGrid');
@@ -131,24 +59,44 @@ function renderDailyHoroscopes(){
     heading.textContent = item.symbol + ' ' + item.name;
     const paragraph = document.createElement('p');
     paragraph.textContent = item.text;
-    card.append(heading, paragraph);
+    const evidence = document.createElement('small');
+    evidence.className = 'horoscope-evidence';
+    evidence.textContent = 'Gökyüzü dayanağı: ' + item.transits.slice(0,3).map(t =>
+      t.planet_name + ' ' + t.transit_sign + ' ' + t.degree + '° · ' + t.house_from_sun_sign + '. ev'
+    ).join(' | ');
+    card.append(heading, paragraph, evidence);
     grid.append(card);
   });
 }
-function loadDailyHoroscopes(){
+async function loadDailyHoroscopes(){
   const grid = $('#horoscopeGrid');
   if(!grid) return;
-  const now = new Date();
-  const dayNumber = Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()) - Date.UTC(now.getFullYear(),0,0)) / 86400000);
-  dailyHoroscopeItems = horoscopeSigns.map(([key,name,symbol,texts]) => ({
-    key,name,symbol,text:texts[(dayNumber + horoscopeSigns.findIndex(s=>s[0]===key)) % texts.length]
-  }));
   const dateEl = $('#horoscopeDate');
-  if(dateEl) dateEl.textContent = new Intl.DateTimeFormat('tr-TR',{dateStyle:'long'}).format(now) + ' · MACstrology günlük yorumu';
-  renderDailyHoroscopes();
+  grid.innerHTML = '<div class="horoscope-loading">Gerçek gezegen geçişlerinden günlük yorumlar hazırlanıyor…</div>';
+  try{
+    const response = await fetch('https://macstrology-site.onrender.com/api/horoscope/daily',{
+      method:'POST',
+      headers:{'Accept':'application/json','Content-Type':'application/json'},
+      body:JSON.stringify({datetime_utc:null})
+    });
+    if(!response.ok) throw new Error('Günlük yorum API yanıtı: '+response.status);
+    const result = await response.json();
+    if(!Array.isArray(result.readings) || result.readings.length!==12) throw new Error('12 burç yorumu alınamadı');
+    dailyHoroscopeItems = result.readings;
+    if(dateEl){
+      const date = new Date(result.datetime_utc);
+      dateEl.textContent = new Intl.DateTimeFormat('tr-TR',{dateStyle:'long',timeZone:'Europe/Istanbul'}).format(date)
+        + ' · Gerçek transitler ve MACstrology yorum motoru';
+    }
+    renderDailyHoroscopes();
+  }catch(error){
+    grid.innerHTML = '<div class="horoscope-error">Günlük transit yorumları şu anda yüklenemedi. Sunucu ilk istekte uyanıyor olabilir; biraz sonra yeniden deneyebilirsin.</div>';
+    if(dateEl) dateEl.textContent='Swiss Ephemeris verileri bekleniyor';
+  }
 }
 $('#horoscopeSign')?.addEventListener('change',renderDailyHoroscopes);
 loadDailyHoroscopes();
+
 
 
 /* Live astronomical positions from the MACstrology Swiss Ephemeris API. */
