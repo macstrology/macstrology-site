@@ -20,12 +20,99 @@ function login(){openModal('MACstrology hesabın', `<p class="modal-lead">Kendi 
 function birth(){openModal('Doğum haritanı oluştur', `<p class="modal-lead">Haritanın hesaplanabilmesi için doğum bilgilerini gir.</p><form id="birthForm" class="app-form"><label>Adın<input name="name" placeholder="Adın" required></label><label>Doğum tarihi<input name="date" type="date" required></label><label>Doğum saati<input name="time" type="time" required></label><label>Doğum yeri<input name="place" placeholder="Şehir, ülke" required></label><button class="gold-btn" type="submit">Bilgilerimi gönder ↗</button></form><p class="form-note">Yükselen, evler ve gezegen dereceleri için hassas astronomik hesaplama motoru ayrıca bağlanacak.</p>`); $('#birthForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget);const date=new Date(f.get('date')+'T12:00:00');openModal('Bilgilerin alındı',`<div class="result-orb">☾</div><p class="modal-lead">${escapeHtml(f.get('name'))}, doğum bilgilerini aldık.</p><div class="result-card"><span>Güneş burcu ön bilgisi</span><strong>${signForDate(date)}</strong><small>Bu yalnızca tarih aralığına göre belirlenen Güneş burcu ön bilgisidir. Tam doğum haritan henüz hesaplanmadı.</small></div><p class="form-note">Doğum bilgilerin bu prototipte sunucuya gönderilmez veya kaydedilmez.</p>`);});}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const modules={
- tarot:{title:'Tarot yolculuğu',html:`<p class="modal-lead">Niyetini belirle ve bir kart seç. Açılım sembolik farkındalık ve eğlence amaçlıdır.</p><div class="tarot-grid">${['Geçmiş','Şimdi','Olası yön'].map((x,i)=>`<button class="tarot-card" data-card="${i}"><span>✦</span><b>${x}</b><small>Kartını seç</small></button>`).join('')}</div><div id="tarotResult" aria-live="polite"></div>`},
+ tarot:{title:'Tarot yolculuğu',html:`<p class="modal-lead">Niyetini belirle. 78 kartlık desteden geçmiş, şimdi ve olası yön için üç kart seç. Açılım sembolik farkındalık ve eğlence amaçlıdır.</p><div class="tarot-grid">${['Geçmiş','Şimdi','Olası yön'].map((x,i)=>`<button class="tarot-card" data-card="${i}"><span>✦</span><b>${x}</b><small>Kartını seç</small></button>`).join('')}</div><div id="tarotResult" aria-live="polite"></div>`},
  durugoru:{title:'Duru görü',html:`<p class="modal-lead">Bir konu seç; sana düşünmek için sembolik bir mesaj sunalım.</p><form id="intuitionForm" class="app-form"><label>Hangi konuda düşünmek istiyorsun?<select><option>Aşk ve ilişkiler</option><option>Kariyer ve hedefler</option><option>Kişisel gelişim</option><option>Genel enerji</option></select></label><label>Sorun (isteğe bağlı)<textarea rows="3" placeholder="Aklından geçen soruyu yaz..."></textarea></label><button class="gold-btn">Sembolik mesajımı al</button></form><div id="intuitionResult"></div><p class="form-note">Duru görü bilimsel olarak doğrulanmış bir tahmin yöntemi değildir; içerik öz değerlendirme amaçlıdır.</p>`},
  yildizname:{title:'Yıldızname',html:`<p class="modal-lead">Geleneksel yıldızname temalı kişisel yorum için bilgilerini gir.</p><form id="starForm" class="app-form"><label>Adın<input required placeholder="Adın"></label><label>Doğum tarihin<input type="date" required></label><label>Yorum konusu<select><option>Genel yaşam temaları</option><option>Aşk ve ilişkiler</option><option>İş ve kariyer</option></select></label><button class="gold-btn">Yorum alanını aç</button></form><div id="starResult"></div><p class="form-note">Bu bölüm geleneksel ve kültürel sembollerden esinlenen yorumlar sunar; kesin gelecek bilgisi vermez.</p>`},
  spirituel:{title:'Spiritüel yaşam',html:`<p class="modal-lead">Kendine ayıracağın küçük bir mola seç.</p><div class="choice-list"><button data-practice="nefes"><span>☾</span><b>3 dakikalık nefes molası</b><small>Ritmini yavaşlat, ana dön.</small></button><button data-practice="meditasyon"><span>✧</span><b>Günlük farkındalık</b><small>Bugün neye alan açmak istiyorsun?</small></button><button data-practice="gunluk"><span>✎</span><b>Ay günlüğü</b><small>Duygularını birkaç cümleyle yaz.</small></button></div><div id="practiceResult"></div>`}
 };
-function openModule(key){if(key==='birth'){birth();return;}const m=modules[key];if(!m)return;openModal(m.title,m.html);if(key==='tarot'){$$('.tarot-card').forEach((b,i)=>b.addEventListener('click',()=>{const cards=[['Yıldız','Umut, iyileşme ve ilham. Küçük adımlarla yeniden güven inşa etmeyi hatırlatır.'],['Güç','Sabır ve şefkatle ilerlemek. Gerçek güç bazen yumuşak kalabilmektir.'],['Denge','Farklı ihtiyaçların arasında uyum aramak. Acele etmeden orta yolu keşfet.'],['Ay','Belirsizlikte sezgilerini dinlerken gerçekleri de kontrol etmeyi hatırla.'],['Güneş','Açıklık, canlılık ve kendini ifade etme zamanı.']];const c=cards[Math.floor(Math.random()*cards.length)];$('#tarotResult').innerHTML=`<div class="result-card"><span>${['Geçmiş','Şimdi','Olası yön'][i]} kartın</span><strong>${c[0]}</strong><p>${c[1]}</p><small>Bu kart yorumu semboliktir; geleceği kesin olarak göstermez.</small></div>`;$$('.tarot-card').forEach(x=>x.disabled=true);}));}
+function openModule(key){if(key==='birth'){birth();return;}const m=modules[key];if(!m)return;openModal(m.title,m.html);if(key==='tarot'){
+  const majors=[
+    ['Deli','Yeni bir başlangıç, merak ve bilinmeyene açık olma.','Adım atmadan önce riskleri ve ihtiyaç duyduğun desteği düşün.'],
+    ['Büyücü','Becerilerini bir araya getirerek niyetini eyleme dönüştürme.','Elindeki kaynakları somut bir plana bağla.'],
+    ['Azize','İç ses, sessizlik ve henüz netleşmemiş bilgiler.','Sezgini dinle; önemli kararlarda doğrulanabilir bilgiyi de ara.'],
+    ['İmparatoriçe','Yaratıcılık, beslenme, üretkenlik ve şefkat.','Büyümesi için emek verdiğin şeye zaman ayır.'],
+    ['İmparator','Yapı, sınırlar, düzen ve sorumluluk.','Kontrol etmeye çalışmak yerine sürdürülebilir bir düzen kur.'],
+    ['Başrahip','Gelenek, öğrenme, rehberlik ve ortak değerler.','Bir yöntemi benimsemeden önce sana gerçekten uyup uymadığını sorgula.'],
+    ['Âşıklar','Değerlerle uyumlu seçimler ve ilişkilerde açıklık.','Kararını beklentilerden çok temel değerlerine göre değerlendir.'],
+    ['Savaş Arabası','Odak, irade ve farklı yönleri aynı hedefte toplama.','Hedefini netleştir ve dikkatini dağıtanları azalt.'],
+    ['Güç','Sabır, öz şefkat ve sakin cesaret.','Zorlayıcı bir konuda sertlik yerine kararlı bir yumuşaklık dene.'],
+    ['Ermiş','İçe dönüş, araştırma ve kendi yanıtını arama.','Biraz yalnız zaman ayırıp düşüncelerini yaz.'],
+    ['Kader Çarkı','Değişim, döngüler ve kontrolün dışındaki koşullar.','Değiştirebildiğin alanlara odaklan, geri kalanına esneklik tanı.'],
+    ['Adalet','Denge, dürüstlük ve sonuçları değerlendirme.','Karar verirken tüm tarafların gerçeklerini hesaba kat.'],
+    ['Asılan Adam','Bekleme, perspektif değişimi ve bırakabilme.','Aynı noktada ısrar etmek yerine konuya başka açıdan bak.'],
+    ['Ölüm','Bir dönemin kapanması ve dönüşüm.','Artık işlevini yitirmiş bir alışkanlığı geride bırakmayı düşün.'],
+    ['Denge','Ölçülülük, uyum ve aşırılıklar arasında denge.','Küçük ve istikrarlı adımlar seç.'],
+    ['Şeytan','Bağlılıklar, tekrar eden döngüler ve arzular.','Seni sınırlayan alışkanlığın ne sağladığını ve bedelini incele.'],
+    ['Kule','Sarsılan kabuller ve gerçeği yeniden görme.','Planın değişirse önce güvenliğini ve temel ihtiyaçlarını koru.'],
+    ['Yıldız','Umut, iyileşme ve ilham.','İyileşmeyi destekleyen küçük bir rutine alan aç.'],
+    ['Ay','Belirsizlik, hayal gücü ve bilinçaltı temalar.','Varsayımla gerçeği ayır; netleşmeyen konularda acele etme.'],
+    ['Güneş','Açıklık, canlılık ve kendini ifade etme.','İyi giden şeyleri fark et ve başarını paylaş.'],
+    ['Mahkeme','Farkındalık, değerlendirme ve yeni bir çağrı.','Geçmiş deneyimlerinden ders çıkarıp bilinçli bir seçim yap.'],
+    ['Dünya','Tamamlanma, bütünlük ve bir döngüyü kapatma.','Emeğini takdir et ve bir sonraki aşamayı sakince planla.']
+  ].map(x=>({name:x[0],meaning:x[1],reflection:x[2]}));
+  const suits=[
+    {name:'Değnek',theme:'yaratıcılık, girişim ve motivasyon',verb:'bir fikri eyleme dönüştürme'},
+    {name:'Kupa',theme:'duygular, yakınlık ve ilişkiler',verb:'duygusal ihtiyaçları ifade etme'},
+    {name:'Kılıç',theme:'düşünceler, iletişim ve kararlar',verb:'netlik arama ve seçenekleri tartma'},
+    {name:'Tılsım',theme:'iş, kaynaklar ve somut güven',verb:'istikrarlı emek ve kaynak yönetimi'}
+  ];
+  const ranks=[
+    ['As','yeni bir potansiyel ve başlangıç','Bu alanda küçük bir başlangıç fırsatını fark et.'],
+    ['İki','denge kurma ve iki seçenek','Seçeneklerini karşılaştır ve önceliğini belirle.'],
+    ['Üç','iş birliği ve ilk gelişme','Destek alabileceğin kişileri ve ortak hedefi düşün.'],
+    ['Dört','istikrar ve sağlam temel','Mevcut düzeninin hangi kısmını korumak istediğini belirle.'],
+    ['Beş','gerilim ve farklılıklarla karşılaşma','Çatışmanın altında yatan ihtiyacı anlamaya çalış.'],
+    ['Altı','paylaşım ve uyum arayışı','Alışverişte karşılıklılığı ve dengeyi gözet.'],
+    ['Yedi','sabır, değerlendirme ve strateji','Sonuca varmadan önce seçeneklerini yeniden gözden geçir.'],
+    ['Sekiz','hareket, pratik ve ilerleme','Düzenli tekrar ve küçük adımlarla ilerle.'],
+    ['Dokuz','olgunlaşma ve kişisel dayanıklılık','Kendi sınırlarını ve tamamladığın işleri fark et.'],
+    ['On','bir döngünün tamamlanması ve sorumluluk','Yükünü paylaşabileceğin veya sadeleştirebileceğin noktayı bul.'],
+    ['Uşak','merak ve öğrenmeye açıklık','Yeni bir beceriye veya bakış açısına alan aç.'],
+    ['Şövalye','hareket, arayış ve kararlılık','Enerjini tek bir hedefe yöneltmeden önce hızını ayarla.'],
+    ['Kraliçe','olgunluk, sezgi ve bakım','Bu alanda hem kendine hem başkalarına nasıl alan açtığını düşün.'],
+    ['Kral','sorumluluk, ustalık ve yön belirleme','Bilgini dengeli ve adil bir biçimde kullan.']
+  ];
+  const minors=suits.flatMap(suit=>ranks.map(rank=>({
+    name:rank[0]+' '+suit.name,
+    meaning:rank[1]+'; '+suit.theme+'.',
+    reflection:rank[2]+' Bu kartın alanı: '+suit.verb+'.'
+  })));
+  const deck=[...majors,...minors];
+  const drawn=[];
+  $('.tarot-card').forEach((button,i)=>button.addEventListener('click',()=>{
+    if(button.disabled)return;
+    const available=deck.filter(card=>!drawn.includes(card));
+    const card=available[Math.floor(Math.random()*available.length)];
+    drawn.push(card);
+    button.disabled=true;
+    button.querySelector('span').textContent='✧';
+    button.querySelector('b').textContent=card.name;
+    button.querySelector('small').textContent='Kart açıldı';
+    const result=document.createElement('div');
+    result.className='result-card';
+    const position=document.createElement('span');
+    position.textContent=['Geçmişten gelen tema','Şu anki tema','Üzerinde düşünebileceğin yön'][i];
+    const title=document.createElement('strong');
+    title.textContent=card.name;
+    const meaning=document.createElement('p');
+    meaning.textContent=card.meaning;
+    const reflection=document.createElement('p');
+    reflection.textContent=card.reflection;
+    result.append(position,title,meaning,reflection);
+    $('#tarotResult').append(result);
+    if(drawn.length===3){
+      const note=document.createElement('small');
+      note.className='form-note';
+      note.textContent='78 kartlık desteden üç farklı kart seçildi. Bu açılım sembolik öz değerlendirme ve eğlence amaçlıdır; geleceği kesin olarak öngörmez ve önemli kararların yerine geçmez.';
+      $('#tarotResult').append(note);
+      const again=document.createElement('button');
+      again.className='gold-btn';
+      again.textContent='Yeni açılım yap';
+      again.addEventListener('click',()=>openModule('tarot'));
+      $('#tarotResult').append(again);
+    }
+  }));
+}
 if(key==='durugoru')$('#intuitionForm').addEventListener('submit',e=>{e.preventDefault();$('#intuitionResult').innerHTML='<div class="result-card"><strong>Bugünün düşünce notu</strong><p>Yanıtı hemen bulmak zorunda değilsin. Önce hangi ihtiyacının duyulmayı beklediğini fark et; sonra küçük ve gerçekçi bir adım seç.</p></div>';});
 if(key==='yildizname')$('#starForm').addEventListener('submit',e=>{e.preventDefault();const name=escapeHtml(e.currentTarget.querySelector('input').value);$('#starResult').innerHTML=`<div class="result-card"><strong>${name} için yorum alanı hazır</strong><p>Geleneksel sembolik yorum modülü, doğrulanabilir kaynak ve yöntemlerle bir sonraki aşamada geliştirilecek.</p></div>`;});
 if(key==='spirituel'){$$('.choice-list button').forEach(b=>b.addEventListener('click',()=>{$('#practiceResult').innerHTML=`<div class="result-card"><strong>${b.querySelector('b').textContent}</strong><p>${b.dataset.practice==='nefes'?'Burnundan yavaşça nefes al, kısa bir an bekle ve daha uzun sürede ver. Bunu rahat ettiğin tempoda birkaç kez tekrarla.':b.dataset.practice==='meditasyon'?'Gözlerini dinlendirebileceğin bir noktaya bırak. Şu an bedeninde ve zihninde neler olduğunu yargılamadan fark et.':'Bugün gökyüzüne bakınca aklına gelen üç kelimeyi ve hislerini not et.'}</p></div>`;}));}}
