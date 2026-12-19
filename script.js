@@ -164,7 +164,7 @@ async function loadLiveSky(){
   };
   try{
     if(statusEl) statusEl.textContent='Gerçek gökyüzü verileri alınıyor…';
-    const response = await fetch(apiBase + '/api/sky/today', {headers:{'Accept':'application/json'}});
+    const response = await fetch(apiBase + '/api/sky/today', {method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({datetime_utc:null})});
     if(!response.ok) throw new Error('API yanıtı: '+response.status);
     const result = await response.json();
     if(!result.planets || !result.planets.Sun || !result.planets.Moon) throw new Error('Gezegen verileri eksik');
@@ -188,7 +188,7 @@ async function loadLiveSky(){
     }
   }catch(error){
     if(statusEl) statusEl.textContent='Gökyüzü verilerine şu anda ulaşılamıyor';
-    dataEl.textContent='Sunucu uyku modundan uyanıyor olabilir. Biraz sonra sayfayı yenileyebilirsin.';
+    dataEl.textContent='Gökyüzü verisi alınırken bağlantı hatası oluştu. Lütfen biraz sonra yeniden dene.';
     if(updatedEl) updatedEl.textContent='Astronomik veri bağlantısı yeniden denenecek.';
   }
 }
