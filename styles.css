@@ -55,3 +55,9 @@
 .horoscope-credit a{color:var(--gold);text-decoration:underline}
 @media(max-width:850px){.horoscope-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.daily-heading{align-items:stretch;flex-direction:column}.horoscope-filter{max-width:100%}}
 @media(max-width:480px){.daily-horoscopes{padding:58px 18px}.horoscope-grid{grid-template-columns:1fr}.horoscope-card{min-height:0}.horoscope-date{margin-top:20px}}
+
+
+/* Live Swiss Ephemeris positions */
+.sky-data{display:grid;gap:8px;margin:16px 0;text-align:left}
+.sky-position{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.sky-position strong{color:var(--ink);font-weight:600;text-align:right}
