@@ -20,6 +20,7 @@ function login(){openModal('MACstrology hesabın', `<p class="modal-lead">Kendi 
 function birth(){openModal('Doğum haritanı oluştur', `<p class="modal-lead">Haritanın hesaplanabilmesi için doğum bilgilerini gir.</p><form id="birthForm" class="app-form"><label>Adın<input name="name" placeholder="Adın" required></label><label>Doğum tarihi<input name="date" type="date" required></label><label>Doğum saati<input name="time" type="time" required></label><label>Doğum yeri<input name="place" placeholder="Şehir, ülke" required></label><button class="gold-btn" type="submit">Bilgilerimi gönder ↗</button></form><p class="form-note">Yükselen, evler ve gezegen dereceleri için hassas astronomik hesaplama motoru ayrıca bağlanacak.</p>`); $('#birthForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget);const date=new Date(f.get('date')+'T12:00:00');openModal('Bilgilerin alındı',`<div class="result-orb">☾</div><p class="modal-lead">${escapeHtml(f.get('name'))}, doğum bilgilerini aldık.</p><div class="result-card"><span>Güneş burcu ön bilgisi</span><strong>${signForDate(date)}</strong><small>Bu yalnızca tarih aralığına göre belirlenen Güneş burcu ön bilgisidir. Tam doğum haritan henüz hesaplanmadı.</small></div><p class="form-note">Doğum bilgilerin bu prototipte sunucuya gönderilmez veya kaydedilmez.</p>`);});}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const modules={
+ coffee:{title:'Kahve falı',html:`<p class="modal-lead">Fincanının içini aydınlıkta, mümkünse birkaç açıdan fotoğrafla. Görünen izleri inceleyip geleneksel kahve falı sembolleriyle yorumlayalım.</p><form id="coffeeForm" class="app-form"><label>Fincan fotoğrafın<input id="coffeeImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label><img id="coffeePreview" class="coffee-preview" alt="Yüklenen fincan fotoğrafının önizlemesi" hidden><label>Falının odağı<select name="topic"><option>Genel</option><option>Aşk ve ilişkiler</option><option>İş ve kariyer</option><option>Para ve bereket</option></select></label><button class="gold-btn" id="coffeeSubmit" type="submit">Fincanımı yorumla ☾</button></form><div id="coffeeResult" aria-live="polite"></div><p class="form-note">Daha net fotoğraflar daha iyi sembol analizi sağlar. Yorumlar geleneksel kahve falı sembollerine dayanır; kesin gelecek bilgisi değildir.</p>`},
  tarot:{title:'Tarot yolculuğu',html:`<p class="modal-lead">Niyetini belirle. 78 kartlık desteden geçmiş, şimdi ve olası yön için üç kart seç. Kartların geleneksel anlamları üzerinden derinlemesine bir yorum al.</p><div class="tarot-grid">${['Geçmiş','Şimdi','Olası yön'].map((x,i)=>`<button class="tarot-card" data-card="${i}"><span>✦</span><b>${x}</b><small>Kartını seç</small></button>`).join('')}</div><div id="tarotResult" aria-live="polite"></div>`},
  durugoru:{title:'Duru görü',html:`<p class="modal-lead">Bir konu seç; sana düşünmek için sembolik bir mesaj sunalım.</p><form id="intuitionForm" class="app-form"><label>Hangi konuda düşünmek istiyorsun?<select><option>Aşk ve ilişkiler</option><option>Kariyer ve hedefler</option><option>Kişisel gelişim</option><option>Genel enerji</option></select></label><label>Sorun (isteğe bağlı)<textarea rows="3" placeholder="Aklından geçen soruyu yaz..."></textarea></label><button class="gold-btn">Sembolik mesajımı al</button></form><div id="intuitionResult"></div><p class="form-note">Duru görü bilimsel olarak doğrulanmış bir tahmin yöntemi değildir; içerik öz değerlendirme amaçlıdır.</p>`},
  yildizname:{title:'Yıldızname',html:`<p class="modal-lead">Geleneksel yıldızname temalı kişisel yorum için bilgilerini gir.</p><form id="starForm" class="app-form"><label>Adın<input required placeholder="Adın"></label><label>Doğum tarihin<input type="date" required></label><label>Yorum konusu<select><option>Genel yaşam temaları</option><option>Aşk ve ilişkiler</option><option>İş ve kariyer</option></select></label><button class="gold-btn">Yorum alanını aç</button></form><div id="starResult"></div><p class="form-note">Bu bölüm geleneksel ve kültürel sembollerden esinlenen yorumlar sunar; kesin gelecek bilgisi vermez.</p>`},
@@ -79,7 +80,50 @@ function bindTarotCards(){
     });
   });
 }
-function openModule(key){if(key==='birth'){birth();return;}const m=modules[key];if(!m)return;openModal(m.title,m.html);if(key==='tarot')bindTarotCards();
+
+function bindCoffeeReading(){
+  const form=$('#coffeeForm');
+  const fileInput=$('#coffeeImage');
+  const preview=$('#coffeePreview');
+  fileInput.addEventListener('change',()=>{
+    const file=fileInput.files?.[0];
+    if(!file){preview.hidden=true;preview.removeAttribute('src');return;}
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){notify('Lütfen JPG, PNG veya WEBP fotoğrafı seç.');fileInput.value='';preview.hidden=true;return;}
+    if(file.size>8*1024*1024){notify('Fotoğraf en fazla 8 MB olabilir.');fileInput.value='';preview.hidden=true;return;}
+    preview.src=URL.createObjectURL(file);preview.hidden=false;
+  });
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const file=fileInput.files?.[0];
+    if(!file){notify('Önce fincan fotoğrafını seç.');return;}
+    const button=$('#coffeeSubmit');
+    const result=$('#coffeeResult');
+    button.disabled=true;button.textContent='Fincanın inceleniyor…';
+    result.innerHTML='<div class="result-card"><strong>Fincanındaki izler inceleniyor</strong><p>Fotoğraf analiz ediliyor; biraz sürebilir.</p></div>';
+    const data=new FormData(form);
+    try{
+      const response=await fetch('https://macstrology-site.onrender.com/api/coffee/reading',{method:'POST',body:data});
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(payload.detail||'Fal yorumu şu anda oluşturulamadı.');
+      result.innerHTML='';
+      const card=document.createElement('div');card.className='result-card coffee-reading';
+      const title=document.createElement('strong');title.textContent='Fincanının yorumu';
+      const body=document.createElement('div');body.className='coffee-reading-text';body.textContent=payload.reading;
+      const note=document.createElement('small');note.textContent=payload.notice||'Geleneksel sembolik kahve falı yorumu.';
+      card.append(title,body,note);result.append(card);
+    }catch(error){
+      result.innerHTML='';
+      const card=document.createElement('div');card.className='result-card';
+      const title=document.createElement('strong');title.textContent='Yorum alınamadı';
+      const message=document.createElement('p');message.textContent=error.message;
+      card.append(title,message);result.append(card);
+    }finally{
+      button.disabled=false;button.textContent='Fincanımı yorumla ☾';
+    }
+  });
+}
+\nfunction openModule(key){if(key==='birth'){birth();return;}const m=modules[key];if(!m)return;openModal(m.title,m.html);if(key==='tarot')bindTarotCards();
+if(key==='coffee')bindCoffeeReading();
 if(key==='durugoru')$('#intuitionForm').addEventListener('submit',e=>{e.preventDefault();$('#intuitionResult').innerHTML='<div class="result-card"><strong>Bugünün düşünce notu</strong><p>Yanıtı hemen bulmak zorunda değilsin. Önce hangi ihtiyacının duyulmayı beklediğini fark et; sonra küçük ve gerçekçi bir adım seç.</p></div>';});
 if(key==='yildizname')$('#starForm').addEventListener('submit',e=>{e.preventDefault();const name=escapeHtml(e.currentTarget.querySelector('input').value);$('#starResult').innerHTML=`<div class="result-card"><strong>${name} için yorum alanı hazır</strong><p>Geleneksel sembolik yorum modülü, doğrulanabilir kaynak ve yöntemlerle bir sonraki aşamada geliştirilecek.</p></div>`;});
 if(key==='spirituel'){$$('.choice-list button').forEach(b=>b.addEventListener('click',()=>{$('#practiceResult').innerHTML=`<div class="result-card"><strong>${b.querySelector('b').textContent}</strong><p>${b.dataset.practice==='nefes'?'Burnundan yavaşça nefes al, kısa bir an bekle ve daha uzun sürede ver. Bunu rahat ettiğin tempoda birkaç kez tekrarla.':b.dataset.practice==='meditasyon'?'Gözlerini dinlendirebileceğin bir noktaya bırak. Şu an bedeninde ve zihninde neler olduğunu yargılamadan fark et.':'Bugün gökyüzüne bakınca aklına gelen üç kelimeyi ve hislerini not et.'}</p></div>`;}));}}
