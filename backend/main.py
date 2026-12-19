@@ -6,12 +6,15 @@ Astrological interpretations are a separate layer and are not scientific predict
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import base64
+import os
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import swisseph3 as swe
+import httpx
 
 app = FastAPI(
     title="MACstrology Ephemeris API",
@@ -272,3 +275,84 @@ def daily_horoscope(request: DailySkyRequest) -> dict[str, Any]:
         "readings": readings,
         "notice": "General solar-sign interpretation, not a personalized natal-chart reading. Astrology is not a scientifically established prediction method.",
     }
+
+
+@app.post("/api/coffee/reading")
+async def coffee_reading(
+    image: UploadFile = File(...),
+    topic: str = Form(default="Genel"),
+) -> dict[str, Any]:
+    """Analyze a user's Turkish coffee cup photo with a vision model."""
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Kahve falı görsel analiz servisi henüz yapılandırılmadı. Sunucuya OPENAI_API_KEY eklenmeli.",
+        )
+    allowed_types = {"image/jpeg", "image/png", "image/webp"}
+    if image.content_type not in allowed_types:
+        raise HTTPException(status_code=415, detail="Lütfen JPG, PNG veya WEBP formatında bir fincan fotoğrafı yükle.")
+    image_bytes = await image.read(8 * 1024 * 1024 + 1)
+    if len(image_bytes) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Fotoğraf en fazla 8 MB olabilir.")
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="Yüklenen fotoğraf boş görünüyor.")
+
+    encoded = base64.b64encode(image_bytes).decode("ascii")
+    image_url = f"data:{image.content_type};base64,{encoded}"
+    prompt = (
+        "Sen MACstrology uygulamasının Türk kahvesi falı yorumcususun. "
+        "Yüklenen fincan fotoğrafını dikkatle incele. Önce yalnızca gerçekten seçilebilen "
+        "izleri ve şekilleri tarif et; görüntü bulanıksa bunu açıkça söyle ve şekil uydurma. "
+        "Ardından Türk kahvesi falı geleneğindeki sembolik anlamları sıcak, zarif ve ayrıntılı "
+        "bir Türkçeyle yorumla. Konu odağı: " + topic + ". "
+        "Yanıtı şu başlıklarla ver: 'Fincanda gördüklerim', 'Sembollerin anlamı', "
+        "'Aşk ve ilişkiler', 'İş ve para', 'Yakın dönem için mesaj'. "
+        "Her başlığı fotoğrafta gördüğün somut izlerle ilişkilendir; fotoğrafta görünmeyen "
+        "şekilleri gördüğünü iddia etme. Kesin tarih, garanti veya kaçınılmaz gelecek iddiası "
+        "kurma. Bu, geleneksel ve sembolik bir fal yorumudur."
+    )
+    payload = {
+        "model": "gpt-4.1-mini",
+        "input": [{
+            "role": "user",
+            "content": [
+                {"type": "input_text", "text": prompt},
+                {"type": "input_image", "image_url": image_url, "detail": "high"},
+            ],
+        }],
+        "max_output_tokens": 1100,
+    }
+    try:
+        async with httpx.AsyncClient(timeout=75.0) as client:
+            response = await client.post(
+                "https://api.openai.com/v1/responses",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json=payload,
+            )
+        if response.status_code >= 400:
+            detail = "Görsel yorum servisi şu anda yanıt veremiyor."
+            try:
+                detail = response.json().get("error", {}).get("message", detail)
+            except Exception:
+                pass
+            raise HTTPException(status_code=502, detail=detail[:500])
+        data = response.json()
+        parts = []
+        for item in data.get("output", []):
+            for part in item.get("content", []):
+                if part.get("type") == "output_text" and part.get("text"):
+                    parts.append(part["text"])
+        reading = "\\n\\n".join(parts).strip()
+        if not reading:
+            raise HTTPException(status_code=502, detail="Fal yorumu oluşturulamadı; lütfen yeniden dene.")
+        return {
+            "reading": reading,
+            "topic": topic,
+            "model": "gpt-4.1-mini vision",
+            "notice": "Yorum, fotoğrafta seçilebilen izler ve geleneksel kahve falı sembolleri üzerinden hazırlanmıştır; kesin gelecek bilgisi değildir.",
+        }
+    except httpx.TimeoutException as exc:
+        raise HTTPException(status_code=504, detail="Görsel analizi zaman aşımına uğradı. Lütfen tekrar dene.") from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=502, detail="Görsel yorum servisine şu anda ulaşılamıyor.") from exc
