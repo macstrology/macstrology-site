@@ -61,3 +61,10 @@
 .sky-data{display:grid;gap:8px;margin:16px 0;text-align:left}
 .sky-position{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
 .sky-position strong{color:var(--ink);font-weight:600;text-align:right}
+
+/* AI coffee fortune upload and result */
+.coffee-preview{display:block;width:100%;max-height:300px;object-fit:contain;border:1px solid var(--line);background:#07152d;padding:8px;border-radius:4px}
+.coffee-preview[hidden]{display:none}
+#coffeeSubmit:disabled{opacity:.65;cursor:wait}
+.coffee-reading-text{white-space:pre-wrap;color:var(--muted);font-size:13px;line-height:1.85;margin:12px 0 18px}
+.coffee-reading-text::first-line{color:#f4dfc6}
