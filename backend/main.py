@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import swisseph3 as swe
 
@@ -16,6 +17,14 @@ app = FastAPI(
     title="MACstrology Ephemeris API",
     version="0.1.0",
     description="Astronomical calculations for MACstrology using Swiss Ephemeris 3 (AGPL).",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://macstrology-site.netlify.app"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Accept"],
 )
 
 BODIES = {
