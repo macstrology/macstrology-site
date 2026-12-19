@@ -25,19 +25,7 @@ const modules={
  yildizname:{title:'Yıldızname',html:`<p class="modal-lead">Geleneksel yıldızname temalı kişisel yorum için bilgilerini gir.</p><form id="starForm" class="app-form"><label>Adın<input required placeholder="Adın"></label><label>Doğum tarihin<input type="date" required></label><label>Yorum konusu<select><option>Genel yaşam temaları</option><option>Aşk ve ilişkiler</option><option>İş ve kariyer</option></select></label><button class="gold-btn">Yorum alanını aç</button></form><div id="starResult"></div><p class="form-note">Bu bölüm geleneksel ve kültürel sembollerden esinlenen yorumlar sunar; kesin gelecek bilgisi vermez.</p>`},
  spirituel:{title:'Spiritüel yaşam',html:`<p class="modal-lead">Kendine ayıracağın küçük bir mola seç.</p><div class="choice-list"><button data-practice="nefes"><span>☾</span><b>3 dakikalık nefes molası</b><small>Ritmini yavaşlat, ana dön.</small></button><button data-practice="meditasyon"><span>✧</span><b>Günlük farkındalık</b><small>Bugün neye alan açmak istiyorsun?</small></button><button data-practice="gunluk"><span>✎</span><b>Ay günlüğü</b><small>Duygularını birkaç cümleyle yaz.</small></button></div><div id="practiceResult"></div>`}
 };
-function openModule(key){if(key==='birth'){birth();return;}const m=modules[key];if(!m)return;openModal(m.title,m.html);
-if(key==='durugoru')$('#intuitionForm').addEventListener('submit',e=>{e.preventDefault();$('#intuitionResult').innerHTML='<div class="result-card"><strong>Bugünün düşünce notu</strong><p>Yanıtı hemen bulmak zorunda değilsin. Önce hangi ihtiyacının duyulmayı beklediğini fark et; sonra küçük ve gerçekçi bir adım seç.</p></div>';});
-if(key==='yildizname')$('#starForm').addEventListener('submit',e=>{e.preventDefault();const name=escapeHtml(e.currentTarget.querySelector('input').value);$('#starResult').innerHTML=`<div class="result-card"><strong>${name} için yorum alanı hazır</strong><p>Geleneksel sembolik yorum modülü, doğrulanabilir kaynak ve yöntemlerle bir sonraki aşamada geliştirilecek.</p></div>`;});
-if(key==='spirituel'){$$('.choice-list button').forEach(b=>b.addEventListener('click',()=>{$('#practiceResult').innerHTML=`<div class="result-card"><strong>${b.querySelector('b').textContent}</strong><p>${b.dataset.practice==='nefes'?'Burnundan yavaşça nefes al, kısa bir an bekle ve daha uzun sürede ver. Bunu rahat ettiğin tempoda birkaç kez tekrarla.':b.dataset.practice==='meditasyon'?'Gözlerini dinlendirebileceğin bir noktaya bırak. Şu an bedeninde ve zihninde neler olduğunu yargılamadan fark et.':'Bugün gökyüzüne bakınca aklına gelen üç kelimeyi ve hislerini not et.'}</p></div>`;}));}}
-function $$(s){return [...document.querySelectorAll(s)];}
-$('#loginBtn').addEventListener('click',login);
-$('#birthBtn').addEventListener('click',birth);
-$('#premiumBtn').addEventListener('click',()=>openModal('MACstrology Premium',`<p class="modal-lead">Kişisel gökyüzü yolculuğunu daha derinleştirmek için tasarlanan üyelik.</p><div class="result-card"><strong>Premium ile planlananlar</strong><ul><li>Detaylı doğum haritası raporları</li><li>Kişisel transit ve dönem analizleri</li><li>Genişletilmiş tarot açılımları</li><li>Reklamsız ve kaydedilebilir içerikler</li></ul><small>Fiyatlandırma, ödeme ve üyelik sistemi henüz etkinleştirilmedi.</small></div><button class="gold-btn" id="premiumNotify">Lansmandan haberdar et</button>`));
-$('#modalClose').addEventListener('click',closeModal);modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
-$('[data-module]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();openModule(el.dataset.module);}));
-modalBody.addEventListener('click',e=>{
-  const button=e.target.closest('.tarot-card');
-  if(!button||button.disabled)return;
+function bindTarotCards(){
   const positions=['Geçmişten gelen tema','Şu anki tema','Olası yön'];
   const majors=[
     ['Deli','Yeni başlangıçlar, özgürlük ve bilinmeyene adım atma.','Cesaret ile dikkati birlikte taşı; adımını bilinçli seç.'],
@@ -66,23 +54,42 @@ modalBody.addEventListener('click',e=>{
   const suits=[['Değnek','irade, tutku, yaratıcılık ve girişim'],['Kupa','duygular, aşk, bağlar ve sezgiler'],['Kılıç','zihin, iletişim, çatışma ve kararlar'],['Tılsım','iş, para, beden ve maddi dünya']];
   const ranks=['As','İki','Üç','Dört','Beş','Altı','Yedi','Sekiz','Dokuz','On','Uşak','Şövalye','Kraliçe','Kral'];
   const deck=[...majors.map(([name,meaning,advice])=>({name,meaning,advice})),...suits.flatMap(([suit,theme])=>ranks.map((rank,index)=>({name:rank+' '+suit,meaning:theme+' alanında '+(['yeni bir kapı','denge ve seçim','iş birliği','istikrar','gerilim','uyum','sabır ve sınav','hareket ve ustalık','olgunlaşma','tamamlanma','öğrenme','kararlı ilerleme','olgun sezgi','sorumluluk ve liderlik'][index])+' temasını taşır.',advice:'Bu temanın hayatındaki karşılığını ve senden istediği bilinçli adımı düşün.'})))];
-  const used=JSON.parse(modalBody.dataset.tarotUsed||'[]');
-  const available=deck.filter(card=>!used.includes(card.name));
-  const card=available[Math.floor(Math.random()*available.length)];
-  used.push(card.name);modalBody.dataset.tarotUsed=JSON.stringify(used);
-  button.disabled=true;button.querySelector('span').textContent='✧';button.querySelector('b').textContent=card.name;button.querySelector('small').textContent='Kart açıldı';
-  const result=document.createElement('div');result.className='result-card';
-  const label=document.createElement('span');label.textContent=positions[Number(button.dataset.card)];
-  const title=document.createElement('strong');title.textContent=card.name;
-  const meaning=document.createElement('p');meaning.textContent=card.meaning;
-  const advice=document.createElement('p');advice.textContent=card.advice;
-  result.append(label,title,meaning,advice);$('#tarotResult').append(result);
-  if(used.length===3){
-    const note=document.createElement('p');note.className='form-note';note.textContent='Üç kartın birlikte yorumu: Geçmişte oluşan tema, şu anki koşullarla birleşerek önündeki olasılıkları düşünmen için bir çerçeve sunar. Tarot geleneğine dayalı yorumdur; kesin gelecek bilgisi veya değişmez kader hükmü değildir.';
-    $('#tarotResult').append(note);
-    const again=document.createElement('button');again.className='gold-btn';again.textContent='Yeni açılım yap';again.addEventListener('click',()=>openModule('tarot'));$('#tarotResult').append(again);
-  }
-});
+  const drawn=[];
+  $$('.tarot-card').forEach((button)=>{
+    button.addEventListener('click',()=>{
+      if(button.disabled)return;
+      const card=deck.filter(item=>!drawn.some(x=>x.name===item.name))[Math.floor(Math.random()*(deck.length-drawn.length))];
+      if(!card)return;
+      drawn.push(card);
+      button.disabled=true;
+      button.querySelector('span').textContent='✧';
+      button.querySelector('b').textContent=card.name;
+      button.querySelector('small').textContent='Kart açıldı';
+      const result=document.createElement('div');result.className='result-card';
+      const label=document.createElement('span');label.textContent=positions[Number(button.dataset.card)];
+      const title=document.createElement('strong');title.textContent=card.name;
+      const meaning=document.createElement('p');meaning.textContent=card.meaning;
+      const advice=document.createElement('p');advice.textContent=card.advice;
+      result.append(label,title,meaning,advice);$('#tarotResult').append(result);
+      if(drawn.length===3){
+        const note=document.createElement('p');note.className='form-note';note.textContent='Üç kartın birlikte yorumu: Geçmişte oluşan tema, şu anki koşullarla birleşerek önündeki olasılıkları düşünmen için bir çerçeve sunar. Tarot geleneğine dayalı yorumdur; kesin gelecek bilgisi veya değişmez kader hükmü değildir.';
+        $('#tarotResult').append(note);
+        const again=document.createElement('button');again.className='gold-btn';again.textContent='Yeni açılım yap';again.addEventListener('click',()=>openModule('tarot'));$('#tarotResult').append(again);
+      }
+    });
+  });
+}
+function openModule(key){if(key==='birth'){birth();return;}const m=modules[key];if(!m)return;openModal(m.title,m.html);if(key==='tarot')bindTarotCards();
+if(key==='durugoru')$('#intuitionForm').addEventListener('submit',e=>{e.preventDefault();$('#intuitionResult').innerHTML='<div class="result-card"><strong>Bugünün düşünce notu</strong><p>Yanıtı hemen bulmak zorunda değilsin. Önce hangi ihtiyacının duyulmayı beklediğini fark et; sonra küçük ve gerçekçi bir adım seç.</p></div>';});
+if(key==='yildizname')$('#starForm').addEventListener('submit',e=>{e.preventDefault();const name=escapeHtml(e.currentTarget.querySelector('input').value);$('#starResult').innerHTML=`<div class="result-card"><strong>${name} için yorum alanı hazır</strong><p>Geleneksel sembolik yorum modülü, doğrulanabilir kaynak ve yöntemlerle bir sonraki aşamada geliştirilecek.</p></div>`;});
+if(key==='spirituel'){$$('.choice-list button').forEach(b=>b.addEventListener('click',()=>{$('#practiceResult').innerHTML=`<div class="result-card"><strong>${b.querySelector('b').textContent}</strong><p>${b.dataset.practice==='nefes'?'Burnundan yavaşça nefes al, kısa bir an bekle ve daha uzun sürede ver. Bunu rahat ettiğin tempoda birkaç kez tekrarla.':b.dataset.practice==='meditasyon'?'Gözlerini dinlendirebileceğin bir noktaya bırak. Şu an bedeninde ve zihninde neler olduğunu yargılamadan fark et.':'Bugün gökyüzüne bakınca aklına gelen üç kelimeyi ve hislerini not et.'}</p></div>`;}));}}
+function $$(s){return [...document.querySelectorAll(s)];}
+$('#loginBtn').addEventListener('click',login);
+$('#birthBtn').addEventListener('click',birth);
+$('#premiumBtn').addEventListener('click',()=>openModal('MACstrology Premium',`<p class="modal-lead">Kişisel gökyüzü yolculuğunu daha derinleştirmek için tasarlanan üyelik.</p><div class="result-card"><strong>Premium ile planlananlar</strong><ul><li>Detaylı doğum haritası raporları</li><li>Kişisel transit ve dönem analizleri</li><li>Genişletilmiş tarot açılımları</li><li>Reklamsız ve kaydedilebilir içerikler</li></ul><small>Fiyatlandırma, ödeme ve üyelik sistemi henüz etkinleştirilmedi.</small></div><button class="gold-btn" id="premiumNotify">Lansmandan haberdar et</button>`));
+$('#modalClose').addEventListener('click',closeModal);modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
+$('[data-module]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();openModule(el.dataset.module);}));
+
 $$('a[href="#kesfet"],a[href="#gokyuzu"],a[href="#premium"]').forEach(a=>a.addEventListener('click',()=>{if($('.topbar nav').classList.contains('open'))$('.topbar nav').classList.remove('open');}));
 $('.menu').addEventListener('click',()=>$('.topbar nav').classList.toggle('open'));
 document.addEventListener('click',e=>{if(e.target.id==='premiumNotify'){notify('Premium duyuru listesi için e-posta altyapısı sonraki aşamada bağlanacak.');}});
