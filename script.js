@@ -38,3 +38,65 @@ $$('[data-module]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault
 $$('a[href="#kesfet"],a[href="#gokyuzu"],a[href="#premium"]').forEach(a=>a.addEventListener('click',()=>{if($('.topbar nav').classList.contains('open'))$('.topbar nav').classList.remove('open');}));
 $('.menu').addEventListener('click',()=>$('.topbar nav').classList.toggle('open'));
 document.addEventListener('click',e=>{if(e.target.id==='premiumNotify'){notify('Premium duyuru listesi için e-posta altyapısı sonraki aşamada bağlanacak.');}});
+
+
+/* Daily horoscope feed — Sigastra partner API (Turkish, daily, all signs). */
+const horoscopeSigns = [
+  ['aries','Koç','♈'],['taurus','Boğa','♉'],['gemini','İkizler','♊'],['cancer','Yengeç','♋'],
+  ['leo','Aslan','♌'],['virgo','Başak','♍'],['libra','Terazi','♎'],['scorpio','Akrep','♏'],
+  ['sagittarius','Yay','♐'],['capricorn','Oğlak','♑'],['aquarius','Kova','♒'],['pisces','Balık','♓']
+];
+let dailyHoroscopeItems = [];
+function normalizeHoroscopeSign(value){
+  const v = String(value || '').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const aliases = {koç:'aries',koc:'aries',boğa:'taurus',boga:'taurus',ikizler:'gemini',yengec:'cancer',yengeç:'cancer',aslan:'leo',basak:'virgo',başak:'virgo',terazi:'libra',akrep:'scorpio',yay:'sagittarius',oglak:'capricorn',oğlak:'capricorn',kova:'aquarius',kova:'aquarius',balik:'pisces',balık:'pisces'};
+  return aliases[v] || v;
+}
+function renderDailyHoroscopes(){
+  const grid = $('#horoscopeGrid');
+  if(!grid) return;
+  const selected = $('#horoscopeSign')?.value || 'all';
+  const rows = dailyHoroscopeItems.filter(item => selected === 'all' || item.key === selected);
+  grid.innerHTML = '';
+  if(!rows.length){
+    grid.innerHTML = '<div class="horoscope-error">Bu burç için bugün yorum bulunamadı. Lütfen daha sonra tekrar dene.</div>';
+    return;
+  }
+  rows.forEach(item => {
+    const card = document.createElement('article');
+    card.className = 'horoscope-card';
+    const heading = document.createElement('h3');
+    heading.textContent = item.symbol + ' ' + item.name;
+    const paragraph = document.createElement('p');
+    paragraph.textContent = item.text;
+    card.append(heading, paragraph);
+    grid.append(card);
+  });
+}
+async function loadDailyHoroscopes(){
+  const grid = $('#horoscopeGrid');
+  if(!grid) return;
+  const dateEl = $('#horoscopeDate');
+  if(dateEl) dateEl.textContent = new Intl.DateTimeFormat('tr-TR',{dateStyle:'long'}).format(new Date());
+  try{
+    const response = await fetch('https://sigastra.com/api/v1/daily?lang=tr', {headers:{'Accept':'application/json'}});
+    if(!response.ok) throw new Error('Günlük yorum servisi şu anda yanıt vermiyor ('+response.status+').');
+    const payload = await response.json();
+    const sourceItems = Array.isArray(payload.items) ? payload.items : (Array.isArray(payload.data?.items) ? payload.data.items : []);
+    if(!sourceItems.length) throw new Error('Günlük yorum verisi şu anda alınamadı.');
+    dailyHoroscopeItems = sourceItems.map((item,index)=>{
+      const key = normalizeHoroscopeSign(item.sign || item.slug || item.zodiac || item.name || item.title);
+      const sign = horoscopeSigns.find(x=>x[0]===key) || horoscopeSigns[index];
+      return sign ? {key:sign[0],name:sign[1],symbol:sign[2],text:String(item.text || item.horoscope || item.description || item.summary || 'Bugünün yorumu hazırlanıyor.')} : null;
+    }).filter(Boolean);
+    if(!dailyHoroscopeItems.length) throw new Error('Yorumlar beklenen biçimde alınamadı.');
+    renderDailyHoroscopes();
+  }catch(error){
+    grid.innerHTML = '<div class="horoscope-error">Günlük burç yorumlarına şu anda ulaşılamıyor. Biraz sonra yeniden deneyebilirsin. <button class="gold-btn" id="retryHoroscopes" type="button">Tekrar dene</button></div>';
+    const retry = $('#retryHoroscopes');
+    if(retry) retry.addEventListener('click',loadDailyHoroscopes);
+    if(dateEl) dateEl.textContent = 'Günlük yorum servisi bekleniyor';
+  }
+}
+$('#horoscopeSign')?.addEventListener('change',renderDailyHoroscopes);
+loadDailyHoroscopes();
