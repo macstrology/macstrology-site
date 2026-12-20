@@ -182,7 +182,7 @@ $('#modalClose').addEventListener('click',closeModal);modal.addEventListener('cl
 $('[data-module]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();openModule(el.dataset.module);}));
 document.addEventListener('click',e=>{const star=e.target.closest('[data-module="yildizname"]');if(!star)return;e.preventDefault();e.stopImmediatePropagation();openModule('yildizname');},true);
 
-$$('a[href="#kesfet"],a[href="#gokyuzu"],a[href="#premium"]').forEach(a=>a.addEventListener('click',()=>{if($('.topbar nav').classList.contains('open'))$('.topbar nav').classList.remove('open');}));
+$$( 'a[href="#kesfet"],a[href="#gokyuzu"],a[href="#premium"]' ).forEach(a=>a.addEventListener('click',()=>{if($('.topbar nav').classList.contains('open'))$('.topbar nav').classList.remove('open');}));
 $('.menu').addEventListener('click',()=>$('.topbar nav').classList.toggle('open'));
 document.addEventListener('click',e=>{if(e.target.id==='premiumNotify'){notify('Premium duyuru listesi için e-posta altyapısı sonraki aşamada bağlanacak.');}});
 
