@@ -70,3 +70,22 @@
 .coffee-reading-text::first-line{color:#f4dfc6}
 
 @media(max-width:700px){.tarot-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tarot-card{min-height:96px}}
+
+
+/* Personal natal chart report */
+.natal-report{padding:clamp(22px,4vw,42px);background:linear-gradient(145deg,rgba(14,29,56,.98),rgba(23,24,48,.98));border:1px solid rgba(232,204,164,.38);border-radius:4px}
+.report-kicker{font-size:.72rem;letter-spacing:.2em;color:#e7cda9;margin-bottom:12px}
+.report-title{font-family:Georgia,serif;font-size:clamp(2rem,5vw,3rem);font-weight:400;line-height:1.12;color:#f4e9dc;margin:0 0 14px}
+.report-intro,.report-note{color:#b9c3d4;line-height:1.8}
+.report-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:24px 0 30px}
+.summary-item{padding:16px 12px;border:1px solid rgba(231,205,169,.35);background:rgba(255,255,255,.035);color:#f1d9b8;text-align:center;line-height:1.5}
+.report-section-title{font-family:Georgia,serif;font-size:1.55rem;font-weight:400;color:#f2dfc7;margin:30px 0 12px;padding-bottom:10px;border-bottom:1px solid rgba(231,205,169,.25)}
+.report-copy,.planet-description{color:#d1d8e4;line-height:1.85}
+.planet-reading{padding:15px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.planet-heading{color:#f1d9b8;font-weight:650;letter-spacing:.02em}
+.planet-description{margin:7px 0 0}
+.house-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.house-item{padding:11px 9px;border:1px solid rgba(255,255,255,.12);color:#cbd3e0;font-size:.85rem;line-height:1.5}
+.aspect-row{padding:9px 12px;margin:7px 0;background:rgba(255,255,255,.035);border-left:2px solid #d9bd96;color:#d8deea}
+.report-note{display:block;margin-top:26px;padding-top:16px;border-top:1px solid rgba(255,255,255,.13);font-size:.83rem}
+@media(max-width:600px){.report-summary{grid-template-columns:1fr}.house-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-item{text-align:left}}
