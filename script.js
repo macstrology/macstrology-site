@@ -182,7 +182,7 @@ async function loadDailyHoroscopes(){
       try{
         response = await fetch('https://macstrology-site.onrender.com/api/horoscope/daily',{
           method:'POST', cache:'no-store', signal:controller.signal,
-          headers:{'Accept':'application/json','Content-Type':'application/json','Cache-Control':'no-cache'},
+          headers:{'Accept':'application/json','Content-Type':'application/json'},
           body:JSON.stringify({datetime_utc:null})
         });
       }finally{clearTimeout(timeout);}
