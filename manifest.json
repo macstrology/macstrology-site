@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "MACstrology — Your Universe, Your Story",
+  "short_name": "MACstrology",
+  "description": "Astroloji, Ay Takvimi ve spiritüel keşifler.",
+  "lang": "tr-TR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07152d",
+  "theme_color": "#07152d",
+  "categories": [
+    "lifestyle",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "/icons/macstrology.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
