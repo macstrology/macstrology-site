@@ -290,7 +290,14 @@ $('#birthBtn').addEventListener('click',birth);
 $('#premiumBtn').addEventListener('click',()=>openModal('MACstrology Premium',`<p class="modal-lead">Kişisel gökyüzü yolculuğunu daha derinleştirmek için tasarlanan üyelik.</p><div class="result-card"><strong>Premium ile planlananlar</strong><ul><li>Detaylı doğum haritası raporları</li><li>Kişisel transit ve dönem analizleri</li><li>Genişletilmiş tarot açılımları</li><li>Reklamsız ve kaydedilebilir içerikler</li></ul><small>Fiyatlandırma, ödeme ve üyelik sistemi henüz etkinleştirilmedi.</small></div><button class="gold-btn" id="premiumNotify">Lansmandan haberdar et</button>`));
 $('#modalClose').addEventListener('click',closeModal);modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
 $$('[data-module]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();openModule(el.dataset.module);}));
-document.addEventListener('click',e=>{const star=e.target.closest('[data-module="yildizname"]');if(!star)return;e.preventDefault();e.stopImmediatePropagation();openModule('yildizname');},true);
+document.addEventListener('click',e=>{
+  const trigger=e.target.closest('[data-module]');
+  if(!trigger)return;
+  const key=trigger.dataset.module;
+  if(key!=='yildizname'&&key!=='mooncare')return;
+  e.preventDefault();e.stopImmediatePropagation();
+  openModule(key);
+},true);
 
 $$( 'a[href="#kesfet"],a[href="#gokyuzu"],a[href="#premium"]' ).forEach(a=>a.addEventListener('click',()=>{if($('.topbar nav').classList.contains('open'))$('.topbar nav').classList.remove('open');}));
 $('.menu').addEventListener('click',()=>$('.topbar nav').classList.toggle('open'));
