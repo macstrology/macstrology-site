@@ -274,8 +274,8 @@ function bindMoonCareCalendar(){
     }
     showDetail(selected);
   }
-  $('#moonPrev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render();});
-  $('#moonNext').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render();});
+  $('#moonPrev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);selected=new Date(view);render();});
+  $('#moonNext').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);selected=new Date(view);render();});
   render();
 }
 
