@@ -24,6 +24,7 @@ const modules={
  tarot:{title:'Tarot yolculuğu',html:`<p class="modal-lead">Aklındaki niyeti belirle. 78 kartlık desteden üç kart seçerek geçmiş, şimdi ve olası yön açılımını keşfet.</p><form id="tarotIntent" class="app-form"><label>Hangi konuda açılım istiyorsun?<select id="tarotTopic"><option>Aşk ve ilişkiler</option><option>İş ve kariyer</option><option>Para ve bereket</option><option>Kişisel yolculuk</option><option>Genel</option></select></label><label>Niyetin veya sorun (isteğe bağlı)<textarea id="tarotQuestion" rows="2" maxlength="240" placeholder="Aklındaki soruyu kısaca yaz..."></textarea></label><p class="form-note">Sorun yalnızca bu açılımı yorumlamak için kullanılır; kesin gelecek veya değişmez kader vaadi verilmez.</p></form><p class="form-note" id="tarotPickStatus">78 kapalı kart arasından kendi seçtiğin üç karta dokun. Seçim sıran Geçmiş, Şimdi ve Olası yön olacak.</p><div class="tarot-grid">${Array.from({length:78},(_,i)=>`<button type="button" class="tarot-card" data-deck-index="${i}" aria-label="${i+1}. kapalı tarot kartı"><span>✦</span><b>${String(i+1).padStart(2,'0')}</b><small>Seç</small></button>`).join('')}</div><div id="tarotResult" aria-live="polite"></div>`},
  durugoru:{title:'Duru görü',html:`<p class="modal-lead">Bir konu seç; sana düşünmek için sembolik bir mesaj sunalım.</p><form id="intuitionForm" class="app-form"><label>Hangi konuda düşünmek istiyorsun?<select><option>Aşk ve ilişkiler</option><option>Kariyer ve hedefler</option><option>Kişisel gelişim</option><option>Genel enerji</option></select></label><label>Sorun (isteğe bağlı)<textarea rows="3" placeholder="Aklından geçen soruyu yaz..."></textarea></label><button class="gold-btn">Sembolik mesajımı al</button></form><div id="intuitionResult"></div><p class="form-note">Duru görü bilimsel olarak doğrulanmış bir tahmin yöntemi değildir; içerik öz değerlendirme amaçlıdır.</p>`},
  yildizname:{title:'Kişisel Yıldızname',html:`<p class="modal-lead">Doğduğun anın gökyüzünü Swiss Ephemeris ile hesaplayalım. Doğum bilgilerin bu hesaplama için kullanılır; kayıt altına alınmaz.</p><form id="starForm" class="app-form"><label>Adın ve soyadın<input name="name" required maxlength="80" placeholder="Adın ve soyadın"></label><label>Doğum tarihin<input name="date" type="date" required></label><label>Doğum saatin<input name="time" type="time" required></label><label>Doğum şehrin<select name="city" required><option value="">Şehir seç</option><option value="37.9144,40.2306">Diyarbakır</option><option value="41.0082,28.9784">İstanbul</option><option value="39.9334,32.8597">Ankara</option><option value="38.4237,27.1428">İzmir</option><option value="36.8969,30.7133">Antalya</option><option value="40.1885,29.0610">Bursa</option><option value="37.0662,37.3833">Gaziantep</option><option value="37.0000,35.3213">Adana</option><option value="38.7312,35.4787">Kayseri</option><option value="37.7648,30.5566">Isparta</option><option value="39.7667,30.5256">Eskişehir</option><option value="40.7654,29.9408">Kocaeli</option><option value="41.2867,36.3300">Samsun</option><option value="40.9128,38.3895">Giresun</option><option value="40.1553,26.4142">Çanakkale</option><option value="39.6484,27.8826">Balıkesir</option><option value="38.3554,38.3335">Malatya</option><option value="37.9250,40.2110">Şanlıurfa</option><option value="39.7191,43.0503">Van</option><option value="39.9055,41.2658">Erzurum</option></select></label><label>Yıldızname odağı<select name="topic"><option>Genel yaşam</option><option>Aşk ve ilişkiler</option><option>İş ve kariyer</option><option>Para ve kaynaklar</option><option>Kişisel gelişim</option></select></label><button class="gold-btn" id="starSubmit" type="submit">Doğum haritamı hesapla ✦</button></form><div id="starResult" aria-live="polite"></div><p class="form-note">Hesaplama gerçek astronomik gezegen konumlarına dayanır. Astrolojik anlamlar geleneksel sembolik yorumlardır; bilimsel gelecek tahmini değildir. Doğum saati doğru değilse yükselen ve evler de doğru olmayabilir.</p>`},
+ mooncare:{title:'Ay Takvimi & Güzellik Ritüelleri',html:`<p class="modal-lead">Ayın evrelerine göre geleneksel güzellik ve bakım takvimini keşfet. Bir güne dokun, o günün ritüel önerilerini gör.</p><div class="mooncare-toolbar"><button type="button" id="moonPrev" aria-label="Önceki ay">‹</button><strong id="moonMonthLabel"></strong><button type="button" id="moonNext" aria-label="Sonraki ay">›</button></div><div class="mooncare-legend"><span>🌑 Yeni ay</span><span>🌓 İlk dördün</span><span>🌕 Dolunay</span><span>🌗 Son dördün</span></div><div id="mooncareCalendar" class="mooncare-calendar" aria-live="polite"></div><div id="mooncareDetail" class="mooncare-detail" aria-live="polite"></div><p class="form-note">Bu takvim ay evrelerini yaklaşık astronomik döngü hesabıyla gösterir. Bakım önerileri geleneksel astrolojik inanışlara dayanır; saçın uzamasını, boyanın tutmasını veya cilt sonucunu bilimsel olarak belirlediği kanıtlanmış değildir.</p>`},
  spirituel:{title:'Spiritüel yaşam',html:`<p class="modal-lead">Kendine ayıracağın küçük bir mola seç.</p><div class="choice-list"><button data-practice="nefes"><span>☾</span><b>3 dakikalık nefes molası</b><small>Ritmini yavaşlat, ana dön.</small></button><button data-practice="meditasyon"><span>✧</span><b>Günlük farkındalık</b><small>Bugün neye alan açmak istiyorsun?</small></button><button data-practice="gunluk"><span>✎</span><b>Ay günlüğü</b><small>Duygularını birkaç cümleyle yaz.</small></button></div><div id="practiceResult"></div>`}
 };
 function bindTarotCards(){
@@ -221,8 +222,66 @@ function bindStarChart(){
   finally{button.disabled=false;button.textContent='Doğum haritamı hesapla ✦';}
  });
 }
+function bindMoonCareCalendar(){
+  const calendar=$('#mooncareCalendar'), detail=$('#mooncareDetail'), label=$('#moonMonthLabel');
+  if(!calendar||!detail||!label)return;
+  let view=new Date(); view=new Date(view.getFullYear(),view.getMonth(),1);
+  let selected=new Date();
+  const synodic=29.530588853, epoch=Date.UTC(2000,0,6,18,14);
+  const phaseFor=date=>{
+    const age=((date.getTime()-epoch)/86400000%synodic+synodic)%synodic;
+    const phaseIndex=Math.floor((age/synodic)*8+0.5)%8;
+    const phases=[
+      {name:'Yeni ay',icon:'🌑',kind:'new'},
+      {name:'Hilal büyürken',icon:'🌒',kind:'waxing'},
+      {name:'İlk dördün',icon:'🌓',kind:'waxing'},
+      {name:'Şişkin ay',icon:'🌔',kind:'waxing'},
+      {name:'Dolunay',icon:'🌕',kind:'full'},
+      {name:'Küçülen ay',icon:'🌖',kind:'waning'},
+      {name:'Son dördün',icon:'🌗',kind:'waning'},
+      {name:'İncelen hilal',icon:'🌘',kind:'waning'}
+    ];
+    return {...phases[phaseIndex],age};
+  };
+  const tips={
+    new:{title:'Yenilenme ve dinlenme',hair:'Saç derisine nazik bakım ve dinlendirici bir rutin tercih edebilirsin.',color:'Büyük renk değişimlerini aceleye getirmeden önce istediğin tonu ve bakım ihtiyacını planla.',skin:'Cildi yormayan, nem odaklı sade bir bakım günü.',nails:'Tırnakları şekillendirip bakım yağıyla nemlendirebilirsin.'},
+    waxing:{title:'Büyüme ve güçlenme niyeti',hair:'Geleneksel inanışta saç kesimi ve uçlardan alım için tercih edilen dönemdir.',color:'Saç rengini tazelemek veya boyama randevunu planlamak için sembolik olarak uygun kabul edilir.',skin:'Nem desteği ve düzenli bakım rutinine odaklan.',nails:'Manikür ve güçlendirici bakım için güzel bir rutin oluştur.'},
+    full:{title:'Canlanma ve yoğun bakım',hair:'Saçına nem maskesi veya besleyici bakım uygulayabilirsin.',color:'Renk koruyucu ürünlerle mevcut renginin bakımını yap.',skin:'Cildinin ihtiyacına uygun nem ve rahatlatıcı bakım seç.',nails:'El ve tırnaklarına yoğun nem bakımı ayır.'},
+    waning:{title:'Arınma ve sadeleşme',hair:'Geleneksel inanışta saç uçlarını aldırma ve şekillendirme dönemi olarak görülür.',color:'Renk değişiminden çok mevcut rengi koruyan nazik bakımlara odaklanabilirsin.',skin:'Cilt bakımında nazik arındırma ve rutinini sadeleştirme zamanı.',nails:'Tırnaklarını kısaltıp törpüleyebilir, bakımını yenileyebilirsin.'}
+  };
+  const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+  function showDetail(date){
+    selected=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+    const phase=phaseFor(new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate(),12)));
+    const tip=tips[phase.kind];
+    detail.innerHTML='<div class="mooncare-detail-head"><span>'+phase.icon+'</span><div><small>'+date.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})+'</small><h3>'+phase.name+'</h3><p>'+tip.title+'</p></div></div><div class="mooncare-tips"><article><b>✂ Saç kesimi</b><p>'+tip.hair+'</p></article><article><b>🎨 Saç boyama</b><p>'+tip.color+'</p></article><article><b>🫧 Cilt bakımı</b><p>'+tip.skin+'</p></article><article><b>💅 Tırnak bakımı</b><p>'+tip.nails+'</p></article></div>';
+  }
+  function render(){
+    label.textContent=view.toLocaleDateString('tr-TR',{month:'long',year:'numeric'});
+    calendar.innerHTML='';
+    ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].forEach(day=>{const h=document.createElement('span');h.className='mooncare-weekday';h.textContent=day;calendar.append(h);});
+    const offset=(new Date(view.getFullYear(),view.getMonth(),1).getDay()+6)%7;
+    for(let i=0;i<offset;i++){const blank=document.createElement('span');blank.className='mooncare-empty';calendar.append(blank);}
+    const count=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+    for(let day=1;day<=count;day++){
+      const date=new Date(view.getFullYear(),view.getMonth(),day);
+      const phase=phaseFor(new Date(Date.UTC(view.getFullYear(),view.getMonth(),day,12)));
+      const btn=document.createElement('button');btn.type='button';btn.className='mooncare-day'+(sameDay(date,selected)?' is-selected':'');
+      btn.innerHTML='<span>'+day+'</span><small>'+phase.icon+'</small>';
+      btn.setAttribute('aria-label',day+' '+label.textContent+', '+phase.name);
+      btn.addEventListener('click',()=>{showDetail(date);render();});
+      calendar.append(btn);
+    }
+    showDetail(selected);
+  }
+  $('#moonPrev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render();});
+  $('#moonNext').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render();});
+  render();
+}
+
 function openModule(key){if(key==='birth'){birth();return;}const m=modules[key];if(!m)return;openModal(m.title,m.html);if(key==='tarot')bindTarotCards();
 if(key==='coffee')bindCoffeeReading();
+if(key==='mooncare')bindMoonCareCalendar();
 if(key==='yildizname')bindStarChart();
 if(key==='durugoru')$('#intuitionForm').addEventListener('submit',e=>{e.preventDefault();$('#intuitionResult').innerHTML='<div class="result-card"><strong>Bugünün düşünce notu</strong><p>Yanıtı hemen bulmak zorunda değilsin. Önce hangi ihtiyacının duyulmayı beklediğini fark et; sonra küçük ve gerçekçi bir adım seç.</p></div>';});
 
