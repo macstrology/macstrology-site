@@ -158,7 +158,7 @@ function bindStarChart(){
    const asc=document.createElement('p');asc.textContent='Yükselen: '+payload.ascendant.sign+' '+payload.ascendant.degree+'°'+payload.ascendant.minute+'′. Bu yerleşim astrolojik gelenekte dış dünyaya yaklaşım ve ilk izlenimlerle ilişkilendirilir.';
    const mc=document.createElement('p');mc.textContent='Tepe noktası (MC): '+payload.midheaven.sign+' '+payload.midheaven.degree+'°'+payload.midheaven.minute+'′.';
    const list=document.createElement('div');list.className='planet-list';
-   Object.entries(labels).forEach(([key,label])=>{const p=planets[key];if(!p)return;const row=document.createElement('p');row.textContent=label+': '+p.sign+' '+p.degree+'°'+p.minute+'′'+(p.retrograde?' · Retro');list.append(row);});
+   Object.entries(labels).forEach(([key,label])=>{const p=planets[key];if(!p)return;const row=document.createElement('p');row.textContent=label+': '+p.sign+' '+p.degree+'°'+p.minute+'′'+(p.retrograde?' · Retro':'');list.append(row);});
    const focusTitle=document.createElement('h4');focusTitle.textContent=topic+' odağı';
    const focusText=document.createElement('p');focusText.textContent=focus.map(k=>{if(k==='asc')return 'Yükselen '+payload.ascendant.sign+', '+(signMeaning[payload.ascendant.sign]||'kişisel ifade')+' temasını vurgular.';const p=planets[k];return labels[k]+' '+p.sign+' burcunda; '+(signMeaning[p.sign]||'kişisel temalar')+' sembolizmiyle yorumlanır.';}).join(' ');
    const note=document.createElement('small');note.textContent='Gezegen konumları astronomik hesaplamadır. Bunlara yüklenen kişilik ve yaşam temaları geleneksel astrolojik yorumdur; kesinlik veya gelecek garantisi taşımaz.';
