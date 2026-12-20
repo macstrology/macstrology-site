@@ -21,7 +21,7 @@ function birth(){openModal('Doğum haritanı oluştur', `<p class="modal-lead">H
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const modules={
  coffee:{title:'Kahve falı',html:`<p class="modal-lead">Fincanının içini aydınlıkta, mümkünse birkaç açıdan fotoğrafla. Görünen izleri inceleyip geleneksel kahve falı sembolleriyle yorumlayalım.</p><form id="coffeeForm" class="app-form"><label>Fincan fotoğrafın<input id="coffeeImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label><img id="coffeePreview" class="coffee-preview" alt="Yüklenen fincan fotoğrafının önizlemesi" hidden><label>Falının odağı<select name="topic"><option>Genel</option><option>Aşk ve ilişkiler</option><option>İş ve kariyer</option><option>Para ve bereket</option></select></label><button class="gold-btn" id="coffeeSubmit" type="submit">Fincanımı yorumla ☾</button></form><div id="coffeeResult" aria-live="polite"></div><p class="form-note">Daha net fotoğraflar daha iyi sembol analizi sağlar. Yorumlar geleneksel kahve falı sembollerine dayanır; kesin gelecek bilgisi değildir.</p>`},
- tarot:{title:'Tarot yolculuğu',html:`<p class="modal-lead">Aklındaki niyeti belirle. 78 kartlık desteden üç kart seçerek geçmiş, şimdi ve olası yön açılımını keşfet.</p><form id="tarotIntent" class="app-form"><label>Hangi konuda açılım istiyorsun?<select id="tarotTopic"><option>Aşk ve ilişkiler</option><option>İş ve kariyer</option><option>Para ve bereket</option><option>Kişisel yolculuk</option><option>Genel</option></select></label><label>Niyetin veya sorun (isteğe bağlı)<textarea id="tarotQuestion" rows="2" maxlength="240" placeholder="Aklındaki soruyu kısaca yaz..."></textarea></label><p class="form-note">Sorun yalnızca bu açılımı yorumlamak için kullanılır; kesin gelecek veya değişmez kader vaadi verilmez.</p></form><div class="tarot-grid">${['Geçmiş','Şimdi','Olası yön'].map((x,i)=>`<button class="tarot-card" data-card="${i}"><span>✦</span><b>${x}</b><small>Kartını seç</small></button>`).join('')}</div><div id="tarotResult" aria-live="polite"></div>`},
+ tarot:{title:'Tarot yolculuğu',html:`<p class="modal-lead">Aklındaki niyeti belirle. 78 kartlık desteden üç kart seçerek geçmiş, şimdi ve olası yön açılımını keşfet.</p><form id="tarotIntent" class="app-form"><label>Hangi konuda açılım istiyorsun?<select id="tarotTopic"><option>Aşk ve ilişkiler</option><option>İş ve kariyer</option><option>Para ve bereket</option><option>Kişisel yolculuk</option><option>Genel</option></select></label><label>Niyetin veya sorun (isteğe bağlı)<textarea id="tarotQuestion" rows="2" maxlength="240" placeholder="Aklındaki soruyu kısaca yaz..."></textarea></label><p class="form-note">Sorun yalnızca bu açılımı yorumlamak için kullanılır; kesin gelecek veya değişmez kader vaadi verilmez.</p></form><p class="form-note" id="tarotPickStatus">78 kapalı kart arasından kendi seçtiğin üç karta dokun. Seçim sıran Geçmiş, Şimdi ve Olası yön olacak.</p><div class="tarot-grid">${Array.from({length:78},(_,i)=>`<button type="button" class="tarot-card" data-deck-index="${i}" aria-label="${i+1}. kapalı tarot kartı"><span>✦</span><b>${String(i+1).padStart(2,'0')}</b><small>Seç</small></button>`).join('')}</div><div id="tarotResult" aria-live="polite"></div>`},
  durugoru:{title:'Duru görü',html:`<p class="modal-lead">Bir konu seç; sana düşünmek için sembolik bir mesaj sunalım.</p><form id="intuitionForm" class="app-form"><label>Hangi konuda düşünmek istiyorsun?<select><option>Aşk ve ilişkiler</option><option>Kariyer ve hedefler</option><option>Kişisel gelişim</option><option>Genel enerji</option></select></label><label>Sorun (isteğe bağlı)<textarea rows="3" placeholder="Aklından geçen soruyu yaz..."></textarea></label><button class="gold-btn">Sembolik mesajımı al</button></form><div id="intuitionResult"></div><p class="form-note">Duru görü bilimsel olarak doğrulanmış bir tahmin yöntemi değildir; içerik öz değerlendirme amaçlıdır.</p>`},
  yildizname:{title:'Yıldızname',html:`<p class="modal-lead">Geleneksel yıldızname temalı kişisel yorum için bilgilerini gir.</p><form id="starForm" class="app-form"><label>Adın<input required placeholder="Adın"></label><label>Doğum tarihin<input type="date" required></label><label>Yorum konusu<select><option>Genel yaşam temaları</option><option>Aşk ve ilişkiler</option><option>İş ve kariyer</option></select></label><button class="gold-btn">Yorum alanını aç</button></form><div id="starResult"></div><p class="form-note">Bu bölüm geleneksel ve kültürel sembollerden esinlenen yorumlar sunar; kesin gelecek bilgisi vermez.</p>`},
  spirituel:{title:'Spiritüel yaşam',html:`<p class="modal-lead">Kendine ayıracağın küçük bir mola seç.</p><div class="choice-list"><button data-practice="nefes"><span>☾</span><b>3 dakikalık nefes molası</b><small>Ritmini yavaşlat, ana dön.</small></button><button data-practice="meditasyon"><span>✧</span><b>Günlük farkındalık</b><small>Bugün neye alan açmak istiyorsun?</small></button><button data-practice="gunluk"><span>✎</span><b>Ay günlüğü</b><small>Duygularını birkaç cümleyle yaz.</small></button></div><div id="practiceResult"></div>`}
@@ -55,21 +55,26 @@ function bindTarotCards(){
   const suits=[['Değnek','irade, tutku, yaratıcılık ve girişim'],['Kupa','duygular, aşk, bağlar ve sezgiler'],['Kılıç','zihin, iletişim, çatışma ve kararlar'],['Tılsım','iş, para, beden ve maddi dünya']];
   const ranks=['As','İki','Üç','Dört','Beş','Altı','Yedi','Sekiz','Dokuz','On','Uşak','Şövalye','Kraliçe','Kral'];
   const deck=[...majors.map(([name,meaning,advice])=>({name,meaning,advice})),...suits.flatMap(([suit,theme])=>ranks.map((rank,index)=>({name:rank+' '+suit,meaning:theme+' alanında '+(['yeni bir kapı','denge ve seçim','iş birliği','istikrar','gerilim','uyum','sabır ve sınav','hareket ve ustalık','olgunlaşma','tamamlanma','öğrenme','kararlı ilerleme','olgun sezgi','sorumluluk ve liderlik'][index])+' temasını taşır.',advice:'Bu temanın hayatındaki karşılığını ve senden istediği bilinçli adımı düşün.'})))];
+  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
   const drawn=[];
-  $$('.tarot-card').forEach((button)=>{
+  const positions=['Geçmişten gelen tema','Şu anki tema','Olası yön'];
+  $('.tarot-card').forEach((button)=>{
     button.addEventListener('click',()=>{
-      if(button.disabled)return;
-      const topic=$('#tarotTopic')?.value||'Genel';
-      const question=$('#tarotQuestion')?.value.trim()||'';
-      const card=deck.filter(item=>!drawn.some(x=>x.name===item.name))[Math.floor(Math.random()*(deck.length-drawn.length))];
+      if(button.disabled||drawn.length>=3)return;
+      const topic=modalBody.querySelector('#tarotTopic')?.value||'Genel';
+      const question=modalBody.querySelector('#tarotQuestion')?.value.trim()||'';
+      const card=deck[Number(button.dataset.deckIndex)];
       if(!card)return;
       drawn.push(card);
       button.disabled=true;
       button.querySelector('span').textContent='✧';
       button.querySelector('b').textContent=card.name;
-      button.querySelector('small').textContent='Kart açıldı';
+      button.querySelector('small').textContent='Seçildi';
+      button.classList.add('is-selected');
+      const status=modalBody.querySelector('#tarotPickStatus');
+      if(status)status.textContent=drawn.length+'/3 kart seçildi'+(drawn.length<3?' · Sıradaki: '+positions[drawn.length]:' · Açılım tamamlandı');
       const result=document.createElement('div');result.className='result-card';
-      const label=document.createElement('span');label.textContent=positions[Number(button.dataset.card)];
+      const label=document.createElement('span');label.textContent=positions[drawn.length-1];
       const title=document.createElement('strong');title.textContent=card.name;
       const meaning=document.createElement('p');meaning.textContent=card.meaning;
       const advice=document.createElement('p');advice.textContent=card.advice;
