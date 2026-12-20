@@ -142,27 +142,62 @@ function bindStarChart(){
   const localDate=new Date(String(data.get('date'))+'T'+String(data.get('time'))+':00');
   if(!name||!Number.isFinite(latitude)||!Number.isFinite(longitude)||Number.isNaN(localDate.getTime())){notify('Lütfen tüm doğum bilgilerini kontrol et.');return;}
   const button=$('#starSubmit'), result=$('#starResult'), topic=String(data.get('topic'));
-  button.disabled=true;button.textContent='Gökyüzün hesaplanıyor…';
-  result.innerHTML='<div class="result-card"><strong>Doğum anının gökyüzü hesaplanıyor</strong><p>Swiss Ephemeris gezegen konumlarını ve evlerini hesaplıyor…</p></div>';
+  button.disabled=true;button.textContent='Haritan hazırlanıyor…';
+  result.innerHTML='<div class="result-card"><strong>Doğum haritan hazırlanıyor</strong><p>Gezegenler, evler ve temel açılar hesaplanıyor…</p></div>';
   try{
    const response=await fetch('https://macstrology-site.onrender.com/api/chart',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({birth_datetime:localDate.toISOString(),latitude,longitude,house_system:'P'})});
    const payload=await response.json();
    if(!response.ok)throw new Error(payload.detail||'Doğum haritası hesaplanamadı.');
-   const planets=payload.planets||{}, labels={sun:'Güneş',moon:'Ay',mercury:'Merkür',venus:'Venüs',mars:'Mars',jupiter:'Jüpiter',saturn:'Satürn',uranus:'Uranüs',neptune:'Neptün',pluto:'Plüton'};
-   const focusMap={'Genel yaşam':['sun','moon','asc'],'Aşk ve ilişkiler':['venus','moon','mars'],'İş ve kariyer':['sun','saturn','jupiter'],'Para ve kaynaklar':['venus','jupiter','saturn'],'Kişisel gelişim':['moon','mercury','jupiter']};
-   const focus=(focusMap[topic]||focusMap['Genel yaşam']).filter(k=>k==='asc'||planets[k]);
-   const signMeaning={'Koç':'inisiyatif ve cesaret','Boğa':'istikrar ve güven','İkizler':'merak ve iletişim','Yengeç':'aidiyet ve duygusal güven','Aslan':'yaratıcılık ve kendini ifade','Başak':'analiz ve düzen','Terazi':'denge ve ilişkiler','Akrep':'derinlik ve dönüşüm','Yay':'keşif ve öğrenme','Oğlak':'sorumluluk ve hedefler','Kova':'özgünlük ve topluluk','Balık':'sezgi ve hayal gücü'};
-   const card=document.createElement('div');card.className='result-card';
-   const heading=document.createElement('h3');heading.textContent=name+' · Kişisel yıldızname';
-   const intro=document.createElement('p');intro.textContent='Doğum anı: '+localDate.toLocaleString('tr-TR')+'. Hesaplama: Swiss Ephemeris 3 · Tropikal zodyak · Placidus ev sistemi.';
-   const asc=document.createElement('p');asc.textContent='Yükselen: '+payload.ascendant.sign+' '+payload.ascendant.degree+'°'+payload.ascendant.minute+'′. Bu yerleşim astrolojik gelenekte dış dünyaya yaklaşım ve ilk izlenimlerle ilişkilendirilir.';
-   const mc=document.createElement('p');mc.textContent='Tepe noktası (MC): '+payload.midheaven.sign+' '+payload.midheaven.degree+'°'+payload.midheaven.minute+'′.';
-   const list=document.createElement('div');list.className='planet-list';
-   Object.entries(labels).forEach(([key,label])=>{const p=planets[key];if(!p)return;const row=document.createElement('p');row.textContent=label+': '+p.sign+' '+p.degree+'°'+p.minute+'′'+(p.retrograde?' · Retro':'');list.append(row);});
-   const focusTitle=document.createElement('h4');focusTitle.textContent=topic+' odağı';
-   const focusText=document.createElement('p');focusText.textContent=focus.map(k=>{if(k==='asc')return 'Yükselen '+payload.ascendant.sign+', '+(signMeaning[payload.ascendant.sign]||'kişisel ifade')+' temasını vurgular.';const p=planets[k];return labels[k]+' '+p.sign+' burcunda; '+(signMeaning[p.sign]||'kişisel temalar')+' sembolizmiyle yorumlanır.';}).join(' ');
-   const note=document.createElement('small');note.textContent='Gezegen konumları astronomik hesaplamadır. Bunlara yüklenen kişilik ve yaşam temaları geleneksel astrolojik yorumdur; kesinlik veya gelecek garantisi taşımaz.';
-   card.append(heading,intro,asc,mc,focusTitle,focusText,list,note);
+   const planets=payload.planets||{}, labels={Sun:'Güneş',Moon:'Ay',Mercury:'Merkür',Venus:'Venüs',Mars:'Mars',Jupiter:'Jüpiter',Saturn:'Satürn',Uranus:'Uranüs',Neptune:'Neptün',Pluto:'Plüton'};
+   const signText={
+    'Koç':'öncü, doğrudan ve cesur bir yaklaşım','Boğa':'istikrar, güven ve somut sonuç arayışı','İkizler':'merak, iletişim ve zihinsel hareketlilik','Yengeç':'aidiyet, koruma ve duygusal güven ihtiyacı','Aslan':'yaratıcılık, cömertlik ve görünür olma arzusu','Başak':'analiz, fayda üretme ve düzen kurma becerisi','Terazi':'denge, adalet ve karşılıklı uyum arayışı','Akrep':'derinlik, sezgisel araştırma ve dönüşüm kapasitesi','Yay':'keşif, öğrenme ve ufku genişletme isteği','Oğlak':'hedef, sorumluluk ve uzun vadeli yapı kurma yaklaşımı','Kova':'özgünlük, bağımsız düşünce ve toplumsal bakış','Balık':'hayal gücü, empati ve güçlü sezgisel hassasiyet'
+   };
+   const planetText={
+    Sun:'Kimlik duygunu, yaşam enerjini ve kendini ortaya koyduğun alanı anlatır.',
+    Moon:'Duygusal ihtiyaçlarını, iç güvenlik hissini ve kendiliğinden verdiğin tepkileri simgeler.',
+    Mercury:'Düşünme, öğrenme, konuşma ve bilgiyi düzenleme biçiminle ilişkilendirilir.',
+    Venus:'Sevgi dilini, ilişkilerde önem verdiğin değerleri, estetik zevkini ve uzlaşma biçimini temsil eder.',
+    Mars:'İnisiyatif alma, mücadele etme, arzu ve öfkeyi ifade etme tarzını simgeler.',
+    Jupiter:'Büyüme, anlam arayışı, fırsatlara yaklaşım ve inançlarını genişletme biçiminle ilişkilendirilir.',
+    Saturn:'Sorumlulukları, sınırları, sabır gerektiren alanları ve kalıcı yapı kurma çabanı anlatır.',
+    Uranus:'Özgürleşme, yenilik ve alışılmışın dışına çıkma ihtiyacını simgeler.',
+    Neptune:'Hayal gücü, idealler, empati ve belirsizlikleri ayırt etme ihtiyacını temsil eder.',
+    Pluto:'Derin değişim, güç dengeleri ve psikolojik dönüşüm temalarıyla ilişkilendirilir.'
+   };
+   const houseText=['kimlik, beden dili ve hayata başlangıç yaklaşımı','maddi kaynaklar, özdeğer ve güvenlik','iletişim, öğrenme, yakın çevre ve kısa yolculuklar','aile, kökler, ev ve içsel güven','yaratıcılık, romantizm, keyif ve kendini ifade','iş düzeni, alışkanlıklar, hizmet ve günlük bakım','ikili ilişkiler, ortaklıklar ve açık karşılaşmalar','paylaşılan kaynaklar, mahremiyet ve dönüşüm','eğitim, uzaklar, inançlar ve dünya görüşü','kariyer, toplumsal rol ve uzun vadeli hedefler','arkadaşlıklar, ekipler ve gelecek planları','dinlenme, içe dönüş ve perde arkasındaki süreçler'];
+   const cusps=(payload.houses||[]).map(h=>Number(h.longitude));
+   const houseOf=lon=>{if(cusps.length!==12||!Number.isFinite(lon))return null;for(let i=0;i<12;i++){const start=cusps[i],end=cusps[(i+1)%12],v=(lon-start+360)%360,span=(end-start+360)%360;if(v<span)return i+1;}return 12;};
+   const rows=Object.entries(labels).filter(([key])=>planets[key]).map(([key,label])=>({key,label,p:planets[key],house:houseOf(Number(planets[key].longitude))}));
+   if(!rows.length)throw new Error('Sunucudan gezegen konumları geldi ancak beklenen biçimde okunamadı.');
+   const aspectDefs=[{angle:0,name:'Kavuşum',orb:7},{angle:60,name:'Altmışlık',orb:4},{angle:90,name:'Kare',orb:6},{angle:120,name:'Üçgen',orb:6},{angle:180,name:'Karşıt',orb:7}];
+   const aspects=[];
+   for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){const gap=Math.abs(((Number(rows[i].p.longitude)-Number(rows[j].p.longitude)+540)%360)-180);for(const asp of aspectDefs){const orb=Math.abs(gap-asp.angle);if(orb<=asp.orb){aspects.push({a:rows[i],b:rows[j],name:asp.name,orb});break;}}}
+   const card=document.createElement('div');card.className='result-card natal-report';
+   const add=(tag,cls,txt,parent=card)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=txt;parent.append(el);return el;};
+   add('div','report-kicker','MACSTROLOGY · KİŞİSEL DOĞUM HARİTASI');
+   add('h2','report-title',name+' için yıldızname');
+   add('p','report-intro','Doğum anı: '+localDate.toLocaleString('tr-TR')+' · Tropikal zodyak · Placidus ev sistemi · Swiss Ephemeris 3');
+   const summary=document.createElement('div');summary.className='report-summary';
+   add('div','summary-item','☉  Güneş · '+(planets.Sun?.sign||'—'),summary);
+   add('div','summary-item','☾  Ay · '+(planets.Moon?.sign||'—'),summary);
+   add('div','summary-item','↗  Yükselen · '+payload.ascendant.sign,summary);
+   card.append(summary);
+   add('h3','report-section-title','Haritanın ana üçlüsü');
+   add('p','report-copy','Güneş burcun '+(planets.Sun?.sign||'bilinmiyor')+'; astrolojik yorumda kimlik ve yaşam enerjisiyle ilişkilendirilir. Ay burcun '+(planets.Moon?.sign||'bilinmiyor')+'; duygusal ihtiyaçlar ve iç dünyayı simgeler. Yükselenin '+payload.ascendant.sign+'; hayata ilk yaklaşımını ve dışarıya yansıyan tavrını anlatan sembolik göstergedir.');
+   add('h3','report-section-title','Gezegen yerleşimlerin');
+   rows.forEach(({key,label,p,house})=>{const box=document.createElement('article');box.className='planet-reading';add('div','planet-heading',label+' · '+p.sign+' '+p.degree+'°'+p.minute+'′'+(p.retrograde?' · Retro':'') ,box);add('p','planet-description',planetText[key]+' '+label+' '+p.sign+' burcunda olduğu için '+(signText[p.sign]||'kendine özgü temalar')+' vurgulanır.'+(house?' Haritanda '+house+'. evde; bu ev '+houseText[house-1]+' konularını öne çıkarır.':''),box);card.append(box);});
+   add('h3','report-section-title','Yükselen ve yaşam alanları');
+   add('p','report-copy','Yükselen '+payload.ascendant.sign+' '+payload.ascendant.degree+'°'+payload.ascendant.minute+'′ konumunda. Haritanın birinci evi bu noktadan başlar. Tepe noktası (MC) '+payload.midheaven.sign+' '+payload.midheaven.degree+'°'+payload.midheaven.minute+'′; geleneksel yorumda yönelim, mesleki hedefler ve toplum önündeki rol ile ilişkilendirilir.');
+   const houseGrid=document.createElement('div');houseGrid.className='house-grid';
+   (payload.houses||[]).forEach(h=>add('div','house-item',h.house+'. EV  ·  '+h.sign+' '+h.degree+'°'+h.minute+'′',houseGrid));card.append(houseGrid);
+   add('h3','report-section-title','Gezegenler arasındaki açılar');
+   if(aspects.length){aspects.sort((a,b)=>a.orb-b.orb).slice(0,10).forEach(a=>add('p','aspect-row',a.a.label+' – '+a.b.label+' · '+a.name+' · orb '+a.orb.toFixed(1)+'°'));}else add('p','report-copy','Seçilen temel açılar için dar orb aralığında belirgin bir açı bulunmadı.');
+   add('h3','report-section-title',topic+' odağı');
+   const topicPlanets={'Genel yaşam':['Sun','Moon','Asc'],'Aşk ve ilişkiler':['Venus','Moon','Mars'],'İş ve kariyer':['Sun','Saturn','Jupiter'],'Para ve kaynaklar':['Venus','Jupiter','Saturn'],'Kişisel gelişim':['Moon','Mercury','Jupiter']};
+   const chosen=(topicPlanets[topic]||topicPlanets['Genel yaşam']).filter(k=>k==='Asc'||planets[k]);
+   const focusCopy=chosen.map(k=>{if(k==='Asc')return 'Yükselen '+payload.ascendant.sign+' ile '+(signText[payload.ascendant.sign]||'kişisel ifade')+' teması ilk yaklaşımını renklendirir.';const p=planets[k];return labels[k]+' '+p.sign+' yerleşimi, '+planetText[k].toLocaleLowerCase('tr-TR')+' '+(signText[p.sign]||'kendine özgü')+' sembolizmi üzerinden ele alınır.';}).join(' ');
+   add('p','report-copy',focusCopy);
+   add('div','report-note','Bu rapor doğum anına ait astronomik konumları hesaplar. Astrolojik anlamlar geleneksel sembolik yorumdur; bilimsel kişilik ölçümü veya kesin gelecek tahmini değildir. Doğum saati ve yerinin doğruluğu özellikle yükselen ve evleri etkiler.');
    result.replaceChildren(card);
   }catch(error){const card=document.createElement('div');card.className='result-card';const h=document.createElement('strong');h.textContent='Hesaplama tamamlanamadı';const p=document.createElement('p');p.textContent=error.message;card.append(h,p);result.replaceChildren(card);}
   finally{button.disabled=false;button.textContent='Doğum haritamı hesapla ✦';}
