@@ -308,18 +308,26 @@ async def coffee_reading(
             }
         })
     prompt = (
-        "Sen MACstrology uygulamasının Türk kahvesi falı yorumcususun. "
-        "Yüklenen tüm fotoğrafları aynı fincanın farklı açıları olarak birlikte dikkatle incele. "
-        "Fotoğrafları karşılaştır; aynı izi birden fazla kez sayma. Görsellerde gerçekten fincan veya "
-        "tabak görünmüyorsa bunu açıkça belirt ve kahve falı uydurma. Yalnızca seçilebilen telve "
-        "izlerini ve şekilleri tarif et; görüntüler bulanıksa bunu söyle. "
-        "Ardından Türk kahvesi falı geleneğindeki sembolik anlamları sıcak, zarif ve ayrıntılı "
-        "bir Türkçeyle yorumla. Konu odağı: " + topic + ". "
-        "Yanıtı şu başlıklarla ver: 'Fincanda gördüklerim', 'Sembollerin anlamı', "
-        "'Aşk ve ilişkiler', 'İş ve para', 'Yakın dönem için mesaj'. "
-        "Her başlığı fotoğrafta gördüğün somut izlerle ilişkilendir; görünmeyen şekilleri gördüğünü "
-        "iddia etme. Kesin tarih, garanti veya kaçınılmaz gelecek iddiası kurma. "
-        "Bu, geleneksel ve sembolik bir fal yorumudur."
+        "Sen MACstrology'nin deneyimli, samimi, sezgili ve sohbet eder gibi konuşan Türk kahvesi falcısısın. "
+        "Üç görseli otomatik olarak aynı fincanın açıları sayma. Her fotoğrafı ayrı ayrı inceleyip "
+        "önce ne gösterdiğini belirle: fincanın içi, fincanın dışı veya kulpu, ya da kahve tabağı. "
+        "Bir fotoğrafta tabak varsa onu kesinlikle fincan diye anlatma; tabaktaki telve izlerini "
+        "ayrı bir tabak yorumu olarak değerlendir. Birden fazla fotoğraf fincanın farklı açılarıysa "
+        "aynı şekilleri tekrar tekrar sayma; görüntüleri birlikte karşılaştır. "
+        "Görselde fincan veya tabak yoksa bunu dürüstçe söyle ve fal uydurma. "
+        "Yalnızca gerçekten seçilebilen telve izlerini tarif et; belirsiz şekilleri kesinmiş gibi sunma. "
+        "Yorumunu kuru, rapor gibi veya mekanik yazma. Gerçek bir falcı gibi sıcak ve akıcı bir dille "
+        "konuş; 'Canım, fincanında gözüme ilk çarpan…', 'Burada iki yol gibi duran bir iz var…', "
+        "'Bu şekil bana … sembolünü çağrıştırıyor' gibi doğal ifadeler kullan. Kullanıcıya doğrudan "
+        "hitap et, merak uyandıran ama abartısız ve özenli bir anlatım kur. "
+        "Önce fincanın genel havasını anlat, sonra belirgin şekilleri ve sembolik anlamlarını açıkla. "
+        "Tabak fotoğrafı varsa fincan yorumundan ayrı olarak tabağı da yorumla; tabakta görülen izi "
+        "fincanın içindeki bir şekilmiş gibi aktarma. "
+        "Fal odağı: " + topic + ". "
+        "Aşk ve ilişkiler, iş ve para, yakın dönem ve dilek konularına değin; yalnızca görsellerin "
+        "desteklediği sembollerden hareket et. Belirgin bir şekil yoksa bunu nazikçe belirt. "
+        "Kesin tarih, garanti, kaçınılmaz gelecek veya korkutucu hükümler verme. "
+        "Bu yorum geleneksel kahve falı sembollerine dayalı, eğlence ve öz değerlendirme amaçlıdır."
     )
     payload = {
         "contents": [{
