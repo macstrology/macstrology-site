@@ -222,39 +222,36 @@ function bindStarChart(){
   finally{button.disabled=false;button.textContent='Doğum haritamı hesapla ✦';}
  });
 }
-function bindMoonCareCalendar(){
+async function bindMoonCareCalendar(){
   const calendar=$('#mooncareCalendar'), detail=$('#mooncareDetail'), label=$('#moonMonthLabel');
   if(!calendar||!detail||!label)return;
   let view=new Date(); view=new Date(view.getFullYear(),view.getMonth(),1);
   let selected=new Date();
-  const synodic=29.530588853, epoch=Date.UTC(2000,0,6,18,14);
-  const phaseFor=date=>{
-    const age=((date.getTime()-epoch)/86400000%synodic+synodic)%synodic;
-    const phaseIndex=Math.floor((age/synodic)*8+0.5)%8;
-    const phases=[
-      {name:'Yeni ay',icon:'🌑',kind:'new'},
-      {name:'Hilal büyürken',icon:'🌒',kind:'waxing'},
-      {name:'İlk dördün',icon:'🌓',kind:'waxing'},
-      {name:'Şişkin ay',icon:'🌔',kind:'waxing'},
-      {name:'Dolunay',icon:'🌕',kind:'full'},
-      {name:'Küçülen ay',icon:'🌖',kind:'waning'},
-      {name:'Son dördün',icon:'🌗',kind:'waning'},
-      {name:'İncelen hilal',icon:'🌘',kind:'waning'}
-    ];
-    return {...phases[phaseIndex],age};
-  };
   const tips={
     new:{title:'Yenilenme ve dinlenme',hair:'Saç derisine nazik bakım ve dinlendirici bir rutin tercih edebilirsin.',color:'Büyük renk değişimlerini aceleye getirmeden önce istediğin tonu ve bakım ihtiyacını planla.',skin:'Cildi yormayan, nem odaklı sade bir bakım günü.',nails:'Tırnakları şekillendirip bakım yağıyla nemlendirebilirsin.'},
     waxing:{title:'Büyüme ve güçlenme niyeti',hair:'Geleneksel inanışta saç kesimi ve uçlardan alım için tercih edilen dönemdir.',color:'Saç rengini tazelemek veya boyama randevunu planlamak için sembolik olarak uygun kabul edilir.',skin:'Nem desteği ve düzenli bakım rutinine odaklan.',nails:'Manikür ve güçlendirici bakım için güzel bir rutin oluştur.'},
     full:{title:'Canlanma ve yoğun bakım',hair:'Saçına nem maskesi veya besleyici bakım uygulayabilirsin.',color:'Renk koruyucu ürünlerle mevcut renginin bakımını yap.',skin:'Cildinin ihtiyacına uygun nem ve rahatlatıcı bakım seç.',nails:'El ve tırnaklarına yoğun nem bakımı ayır.'},
     waning:{title:'Arınma ve sadeleşme',hair:'Geleneksel inanışta saç uçlarını aldırma ve şekillendirme dönemi olarak görülür.',color:'Renk değişiminden çok mevcut rengi koruyan nazik bakımlara odaklanabilirsin.',skin:'Cilt bakımında nazik arındırma ve rutinini sadeleştirme zamanı.',nails:'Tırnaklarını kısaltıp törpüleyebilir, bakımını yenileyebilirsin.'}
   };
+  let monthDays=[];
   const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+  async function loadMonth(){
+    calendar.innerHTML='<p class="horoscope-loading">Ayın gerçek konumları Swiss Ephemeris ile hesaplanıyor…</p>';
+    label.textContent=view.toLocaleDateString('tr-TR',{month:'long',year:'numeric'});
+    try{
+      const response=await fetch('https://macstrology-site.onrender.com/api/moon/calendar?year='+view.getFullYear()+'&month='+(view.getMonth()+1),{cache:'no-store'});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.detail||'Ay takvimi alınamadı.');
+      monthDays=data.days||[];
+      render();
+    }catch(error){calendar.innerHTML='<p class="horoscope-error">Ay takvimi şu anda yüklenemedi: '+escapeHtml(error.message)+'</p>';}
+  }
   function showDetail(date){
     selected=new Date(date.getFullYear(),date.getMonth(),date.getDate());
-    const phase=phaseFor(new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate(),12)));
-    const tip=tips[phase.kind];
-    detail.innerHTML='<div class="mooncare-detail-head"><span>'+phase.icon+'</span><div><small>'+date.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})+'</small><h3>'+phase.name+'</h3><p>'+tip.title+'</p></div></div><div class="mooncare-tips"><article><b>✂ Saç kesimi</b><p>'+tip.hair+'</p></article><article><b>🎨 Saç boyama</b><p>'+tip.color+'</p></article><article><b>🫧 Cilt bakımı</b><p>'+tip.skin+'</p></article><article><b>💅 Tırnak bakımı</b><p>'+tip.nails+'</p></article></div>';
+    const row=monthDays.find(item=>item.date===date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0'));
+    if(!row)return;
+    const tip=tips[row.kind];
+    detail.innerHTML='<div class="mooncare-detail-head"><span>'+row.icon+'</span><div><small>'+date.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})+'</small><h3>'+row.phase+'</h3><p>'+tip.title+'</p></div></div><div class="mooncare-tips"><article><b>✂ Saç kesimi</b><p>'+tip.hair+'</p></article><article><b>🎨 Saç boyama</b><p>'+tip.color+'</p></article><article><b>🫧 Cilt bakımı</b><p>'+tip.skin+'</p></article><article><b>💅 Tırnak bakımı</b><p>'+tip.nails+'</p></article></div><small class="mooncare-source">Ay konumu: '+row.elongation_degrees+'° · '+row.age_days+' günlük ay · Swiss Ephemeris 3</small>';
   }
   function render(){
     label.textContent=view.toLocaleDateString('tr-TR',{month:'long',year:'numeric'});
@@ -262,21 +259,22 @@ function bindMoonCareCalendar(){
     ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].forEach(day=>{const h=document.createElement('span');h.className='mooncare-weekday';h.textContent=day;calendar.append(h);});
     const offset=(new Date(view.getFullYear(),view.getMonth(),1).getDay()+6)%7;
     for(let i=0;i<offset;i++){const blank=document.createElement('span');blank.className='mooncare-empty';calendar.append(blank);}
-    const count=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
-    for(let day=1;day<=count;day++){
-      const date=new Date(view.getFullYear(),view.getMonth(),day);
-      const phase=phaseFor(new Date(Date.UTC(view.getFullYear(),view.getMonth(),day,12)));
+    monthDays.forEach(row=>{
+      const [y,m,d]=row.date.split('-').map(Number),date=new Date(y,m-1,d);
       const btn=document.createElement('button');btn.type='button';btn.className='mooncare-day'+(sameDay(date,selected)?' is-selected':'');
-      btn.innerHTML='<span>'+day+'</span><small>'+phase.icon+'</small>';
-      btn.setAttribute('aria-label',day+' '+label.textContent+', '+phase.name);
-      btn.addEventListener('click',()=>{showDetail(date);render();});
+      btn.innerHTML='<span>'+d+'</span><small>'+row.icon+'</small>';
+      btn.setAttribute('aria-label',d+' '+label.textContent+', '+row.phase);
+      btn.addEventListener('click',()=>{showDetail(date);renderSelection();});
       calendar.append(btn);
-    }
+    });
     showDetail(selected);
   }
-  $('#moonPrev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);selected=new Date(view);render();});
-  $('#moonNext').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);selected=new Date(view);render();});
-  render();
+  function renderSelection(){
+    calendar.querySelectorAll('.mooncare-day').forEach(btn=>btn.classList.toggle('is-selected',Number(btn.querySelector('span').textContent)===selected.getDate()));
+  }
+  $('#moonPrev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);selected=new Date(view);loadMonth();});
+  $('#moonNext').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);selected=new Date(view);loadMonth();});
+  await loadMonth();
 }
 
 function openModule(key){if(key==='birth'){birth();return;}const m=modules[key];if(!m)return;openModal(m.title,m.html);if(key==='tarot')bindTarotCards();
