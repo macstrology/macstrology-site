@@ -28,8 +28,6 @@ const modules={
 };
 function bindTarotCards(){
   const positions=['Geçmişten gelen tema','Şu anki tema','Olası yön'];
-  const topic=$('#tarotTopic')?.value||'Genel';
-  const question=$('#tarotQuestion')?.value.trim()||'';
   const majors=[
     ['Deli','Yeni başlangıçlar, özgürlük ve bilinmeyene adım atma.','Cesaret ile dikkati birlikte taşı; adımını bilinçli seç.'],
     ['Büyücü','İrade, beceri ve mevcut kaynakları kullanma.','Niyetini somut eyleme dönüştür.'],
@@ -61,6 +59,8 @@ function bindTarotCards(){
   $$('.tarot-card').forEach((button)=>{
     button.addEventListener('click',()=>{
       if(button.disabled)return;
+      const topic=$('#tarotTopic')?.value||'Genel';
+      const question=$('#tarotQuestion')?.value.trim()||'';
       const card=deck.filter(item=>!drawn.some(x=>x.name===item.name))[Math.floor(Math.random()*(deck.length-drawn.length))];
       if(!card)return;
       drawn.push(card);
