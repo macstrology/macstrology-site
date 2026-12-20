@@ -376,3 +376,33 @@ async def coffee_reading(
         raise HTTPException(status_code=504, detail="Görsel analizi zaman aşımına uğradı. Lütfen tekrar dene.") from exc
     except httpx.RequestError as exc:
         raise HTTPException(status_code=502, detail="Gemini görsel yorum servisine şu anda ulaşılamıyor.") from exc
+
+
+@app.get("/api/moon/calendar")
+def moon_calendar(year: int, month: int) -> dict[str, Any]:
+    """Return daily lunar phases calculated from Swiss Ephemeris geocentric Sun/Moon longitudes."""
+    if year < 1900 or year > 2100 or month < 1 or month > 12:
+        raise HTTPException(status_code=422, detail="Geçerli bir yıl ve ay gir.")
+    import calendar
+    days = calendar.monthrange(year, month)[1]
+    rows = []
+    for day in range(1, days + 1):
+        jd = swe.julday(year, month, day, 12.0, swe.SE_GREG_CAL)
+        sun = swe.calc_ut(jd, swe.SE_SUN, swe.FLG_SWIEPH)[0][0]
+        moon = swe.calc_ut(jd, swe.SE_MOON, swe.FLG_SWIEPH)[0][0]
+        elongation = (moon - sun) % 360.0
+        age = elongation / 360.0 * 29.530588853
+        phase_index = int((age / 29.530588853) * 8 + 0.5) % 8
+        phases = [
+            ("Yeni ay", "🌑", "new"),
+            ("Hilal büyürken", "🌒", "waxing"),
+            ("İlk dördün", "🌓", "waxing"),
+            ("Şişkin ay", "🌔", "waxing"),
+            ("Dolunay", "🌕", "full"),
+            ("Küçülen ay", "🌖", "waning"),
+            ("Son dördün", "🌗", "waning"),
+            ("İncelen hilal", "🌘", "waning"),
+        ]
+        name, icon, kind = phases[phase_index]
+        rows.append({"date": f"{year:04d}-{month:02d}-{day:02d}", "phase": name, "icon": icon, "kind": kind, "age_days": round(age, 2), "elongation_degrees": round(elongation, 2)})
+    return {"year": year, "month": month, "engine": "Swiss Ephemeris 3", "days": rows}
