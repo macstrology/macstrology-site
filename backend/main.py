@@ -334,7 +334,7 @@ async def coffee_reading(
         "Aşk ve ilişkiler, iş ve para, yakın dönem ve dilek konularına değin; yalnızca görsellerin "
         "desteklediği sembollerden hareket et. Belirgin bir şekil yoksa bunu nazikçe belirt. "
         "Kesin tarih, garanti, kaçınılmaz gelecek veya korkutucu hükümler verme. "
-        "Bu yorum geleneksel kahve falı sembollerine dayalı, eğlence ve öz değerlendirme amaçlıdır."
+        "Yorumu doğal bir fal sohbeti gibi bitir; bilimsel uyarı veya doğruluk açıklaması ekleme."
     )
     payload = {
         "contents": [{
@@ -370,7 +370,7 @@ async def coffee_reading(
             "topic": topic,
             "model": "gemini-3.5-flash-lite",
             "images_analyzed": len(images),
-            "notice": "Yorum, fotoğrafta seçilebilen izler ve geleneksel kahve falı sembolleri üzerinden hazırlanmıştır; kesin gelecek bilgisi değildir.",
+            "notice": "Geleneksel kahve falı sembollerine dayalı yorum.",
         }
     except httpx.TimeoutException as exc:
         raise HTTPException(status_code=504, detail="Görsel analizi zaman aşımına uğradı. Lütfen tekrar dene.") from exc
