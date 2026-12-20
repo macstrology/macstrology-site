@@ -89,3 +89,25 @@
 .aspect-row{padding:9px 12px;margin:7px 0;background:rgba(255,255,255,.035);border-left:2px solid #d9bd96;color:#d8deea}
 .report-note{display:block;margin-top:26px;padding-top:16px;border-top:1px solid rgba(255,255,255,.13);font-size:.83rem}
 @media(max-width:600px){.report-summary{grid-template-columns:1fr}.house-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-item{text-align:left}}
+
+
+/* Moon care calendar */
+.mooncare-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:22px 0 14px;color:var(--gold)}
+.mooncare-toolbar strong{text-transform:capitalize;font:500 25px 'Cormorant Garamond',serif}
+.mooncare-toolbar button{width:38px;height:38px;border:1px solid var(--line);background:#0b1b35;color:var(--ink);font-size:25px;cursor:pointer}
+.mooncare-legend{display:flex;flex-wrap:wrap;gap:9px 16px;margin:12px 0 18px;color:var(--muted);font-size:11px}
+.mooncare-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.mooncare-weekday{text-align:center;color:var(--gold);font-size:10px;padding:7px 0}
+.mooncare-empty{min-height:54px}
+.mooncare-day{display:flex;min-width:0;min-height:54px;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid var(--line);background:rgba(255,255,255,.025);color:var(--ink);cursor:pointer}
+.mooncare-day small{font-size:14px}.mooncare-day.is-selected{border-color:var(--gold);background:rgba(218,190,151,.13);box-shadow:inset 0 0 0 1px rgba(218,190,151,.2)}
+.mooncare-detail{margin-top:20px;padding:18px;border:1px solid rgba(218,190,151,.32);background:rgba(5,15,33,.55)}
+.mooncare-detail-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.mooncare-detail-head>span{font-size:35px}
+.mooncare-detail-head small{color:var(--gold);font-size:11px}
+.mooncare-detail-head h3{margin:3px 0;color:var(--ink);font:500 25px 'Cormorant Garamond',serif}
+.mooncare-detail-head p{margin:0;color:var(--muted);font-size:12px}
+.mooncare-tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mooncare-tips article{padding:12px;border:1px solid var(--line)}
+.mooncare-tips b{color:#f1d9b8;font-size:12px}.mooncare-tips p{margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.65}
+@media(max-width:420px){.mooncare-day{min-height:46px}.mooncare-legend{font-size:10px}.mooncare-tips{grid-template-columns:1fr}}
