@@ -171,27 +171,55 @@ async function loadDailyHoroscopes(){
   const grid = $('#horoscopeGrid');
   if(!grid) return;
   const dateEl = $('#horoscopeDate');
-  grid.innerHTML = '<div class="horoscope-loading">Gerçek gezegen geçişlerinden günlük yorumlar hazırlanıyor…</div>';
-  try{
-    const response = await fetch('https://macstrology-site.onrender.com/api/horoscope/daily',{
-      method:'POST',
-      headers:{'Accept':'application/json','Content-Type':'application/json'},
-      body:JSON.stringify({datetime_utc:null})
-    });
-    if(!response.ok) throw new Error('Günlük yorum API yanıtı: '+response.status);
-    const result = await response.json();
-    if(!Array.isArray(result.readings) || result.readings.length!==12) throw new Error('12 burç yorumu alınamadı');
-    dailyHoroscopeItems = result.readings;
-    if(dateEl){
-      const date = new Date(result.datetime_utc);
-      dateEl.textContent = new Intl.DateTimeFormat('tr-TR',{dateStyle:'long',timeZone:'Europe/Istanbul'}).format(date)
-        + ' · Gerçek transitler ve MACstrology yorum motoru';
+  grid.innerHTML = '<div class="horoscope-loading">Bugünün gökyüzü hesaplanıyor… Sunucu uyku modundaysa birkaç saniye sürebilir.</div>';
+  if(dateEl) dateEl.textContent='Güncel gezegen geçişleri alınıyor';
+  let lastError = null;
+  for(let attempt=1;attempt<=3;attempt++){
+    try{
+      const controller = new AbortController();
+      const timeout = setTimeout(()=>controller.abort(),120000);
+      let response;
+      try{
+        response = await fetch('https://macstrology-site.onrender.com/api/horoscope/daily',{
+          method:'POST', cache:'no-store', signal:controller.signal,
+          headers:{'Accept':'application/json','Content-Type':'application/json','Cache-Control':'no-cache'},
+          body:JSON.stringify({datetime_utc:null})
+        });
+      }finally{clearTimeout(timeout);}
+      if(!response.ok) throw new Error('Günlük yorum API yanıtı: '+response.status);
+      const result = await response.json();
+      if(!Array.isArray(result.readings) || result.readings.length!==12) throw new Error('12 burç yorumu alınamadı');
+      if(!result.datetime_utc) throw new Error('Hesaplama zamanı API yanıtında bulunamadı');
+      const generated = new Date(result.datetime_utc);
+      if(Number.isNaN(generated.getTime())) throw new Error('Hesaplama tarihi okunamadı');
+      const dateKey = d => new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+      if(dateKey(generated)!==dateKey(new Date())) throw new Error('Sunucudan bugünün tarihiyle eşleşmeyen yorum geldi');
+      dailyHoroscopeItems = result.readings;
+      if(dateEl){
+        dateEl.textContent = new Intl.DateTimeFormat('tr-TR',{dateStyle:'long',timeZone:'Europe/Istanbul'}).format(generated)
+          + ' · Bugünün gerçek transitleriyle hesaplandı · Son güncelleme '
+          + new Intl.DateTimeFormat('tr-TR',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'}).format(generated);
+      }
+      renderDailyHoroscopes();
+      return;
+    }catch(error){
+      lastError = error;
+      if(attempt<3){
+        grid.innerHTML = '<div class="horoscope-loading">Gökyüzü sunucusu yanıt vermekte gecikti. Yeniden deneniyor ('+attempt+'/3)…</div>';
+        await new Promise(resolve=>setTimeout(resolve,attempt*1800));
+      }
     }
-    renderDailyHoroscopes();
-  }catch(error){
-    grid.innerHTML = '<div class="horoscope-error">Günlük transit yorumları şu anda yüklenemedi. Sunucu ilk istekte uyanıyor olabilir; biraz sonra yeniden deneyebilirsin.</div>';
-    if(dateEl) dateEl.textContent='Swiss Ephemeris verileri bekleniyor';
   }
+  grid.innerHTML = '';
+  const errorBox = document.createElement('div');
+  errorBox.className='horoscope-error';
+  const message = document.createElement('p');
+  message.textContent='Bugünün burç yorumları şu anda alınamadı. Sunucu bağlantısı kurulamadı: '+(lastError?.message||'bilinmeyen hata');
+  const retry = document.createElement('button');
+  retry.className='gold-btn';retry.type='button';retry.textContent='Bugünün yorumlarını yeniden hesapla';
+  retry.addEventListener('click',()=>loadDailyHoroscopes());
+  errorBox.append(message,retry);grid.append(errorBox);
+  if(dateEl) dateEl.textContent='Güncel hesaplama bekleniyor';
 }
 $('#horoscopeSign')?.addEventListener('change',renderDailyHoroscopes);
 loadDailyHoroscopes();
