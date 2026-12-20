@@ -280,6 +280,7 @@ def daily_horoscope(request: DailySkyRequest) -> dict[str, Any]:
 @app.post("/api/coffee/reading")
 async def coffee_reading(
     images: list[UploadFile] = File(...),
+    image_roles: list[str] = Form(default=[]),
     topic: str = Form(default="Genel"),
 ) -> dict[str, Any]:
     """Analyze up to three Turkish coffee cup photos together with Gemini vision."""
@@ -292,8 +293,12 @@ async def coffee_reading(
     if not images or len(images) > 3:
         raise HTTPException(status_code=400, detail="Bir ila üç fincan fotoğrafı yükleyebilirsin.")
     allowed_types = {"image/jpeg", "image/png", "image/webp"}
+    if image_roles and (len(image_roles) != len(images) or any(role not in {"cup_inside", "saucer"} for role in image_roles)):
+        raise HTTPException(status_code=400, detail="Her fotoğraf için Tabak veya Fincan içi türünü seç.")
+    if not image_roles:
+        image_roles = ["cup_inside"] * len(images)
     image_parts = []
-    for image in images:
+    for index, image in enumerate(images):
         if image.content_type not in allowed_types:
             raise HTTPException(status_code=415, detail="Lütfen JPG, PNG veya WEBP formatında fotoğraflar yükle.")
         image_bytes = await image.read(8 * 1024 * 1024 + 1)
@@ -301,6 +306,8 @@ async def coffee_reading(
             raise HTTPException(status_code=413, detail="Her fotoğraf en fazla 8 MB olabilir.")
         if not image_bytes:
             raise HTTPException(status_code=400, detail="Yüklenen fotoğraflardan biri boş görünüyor.")
+        role_label = "TABAK" if image_roles[index] == "saucer" else "FİNCANIN İÇİ"
+        image_parts.append({"text": f"FOTOĞRAF {index + 1} TÜRÜ: Kullanıcının seçimi: {role_label}. Bu görseli bu türe göre yorumla."})
         image_parts.append({
             "inline_data": {
                 "mime_type": image.content_type,
@@ -309,10 +316,10 @@ async def coffee_reading(
         })
     prompt = (
         "Sen MACstrology'nin deneyimli, samimi, sezgili ve sohbet eder gibi konuşan Türk kahvesi falcısısın. "
-        "Üç görseli otomatik olarak aynı fincanın açıları sayma. Her fotoğrafı ayrı ayrı inceleyip "
-        "önce ne gösterdiğini belirle: fincanın içi, fincanın dışı veya kulpu, ya da kahve tabağı. "
-        "Bir fotoğrafta tabak varsa onu kesinlikle fincan diye anlatma; tabaktaki telve izlerini "
-        "ayrı bir tabak yorumu olarak değerlendir. Birden fazla fotoğraf fincanın farklı açılarıysa "
+        "Fotoğrafların türleri kullanıcı tarafından her görsel için ayrıca belirtilmiştir. Bu etiketleri esas al. "
+        "TABAK olarak işaretlenen görseli kesinlikle fincanın içi gibi yorumlama; tabaktaki telve izlerini "
+        "ayrı bir tabak yorumu olarak değerlendir. FİNCANIN İÇİ olarak işaretlenen görselleri fincan içi "
+        "olarak incele. Birden fazla fotoğraf fincanın farklı açılarıysa "
         "aynı şekilleri tekrar tekrar sayma; görüntüleri birlikte karşılaştır. "
         "Görselde fincan veya tabak yoksa bunu dürüstçe söyle ve fal uydurma. "
         "Yalnızca gerçekten seçilebilen telve izlerini tarif et; belirsiz şekilleri kesinmiş gibi sunma. "
@@ -322,7 +329,7 @@ async def coffee_reading(
         "hitap et, merak uyandıran ama abartısız ve özenli bir anlatım kur. "
         "Önce fincanın genel havasını anlat, sonra belirgin şekilleri ve sembolik anlamlarını açıkla. "
         "Tabak fotoğrafı varsa fincan yorumundan ayrı olarak tabağı da yorumla; tabakta görülen izi "
-        "fincanın içindeki bir şekilmiş gibi aktarma. "
+        "fincanın içindeki bir şekilmiş gibi aktarma. Kullanıcı tabak etiketi vermediyse tabak varmış gibi varsayma. "
         "Fal odağı: " + topic + ". "
         "Aşk ve ilişkiler, iş ve para, yakın dönem ve dilek konularına değin; yalnızca görsellerin "
         "desteklediği sembollerden hareket et. Belirgin bir şekil yoksa bunu nazikçe belirt. "
