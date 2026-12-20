@@ -10,10 +10,13 @@
   "orientation": "portrait",
   "background_color": "#07152d",
   "theme_color": "#07152d",
-  "categories": ["lifestyle", "entertainment"],
+  "categories": [
+    "lifestyle",
+    "entertainment"
+  ],
   "icons": [
     {
-      "src": "/icons/macstrology-home.jpg",
+      "src": "/icons/macstrology-home.jpg?v=2",
       "sizes": "256x256",
       "type": "image/jpeg",
       "purpose": "any"
