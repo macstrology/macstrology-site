@@ -63,7 +63,7 @@
 .sky-position strong{color:var(--ink);font-weight:600;text-align:right}
 
 /* AI coffee fortune upload and result */
-.coffee-preview{display:block;width:100%;max-height:300px;object-fit:contain;border:1px solid var(--line);background:#07152d;padding:8px;border-radius:4px}
+.coffee-preview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.coffee-preview-item{min-width:0;text-align:center}.coffee-preview-image{display:block;width:100%;height:150px;object-fit:contain;border:1px solid var(--line);background:#07152d;padding:6px;border-radius:4px}.coffee-preview-item small{display:block;margin-top:5px;color:var(--muted)}
 .coffee-preview[hidden]{display:none}
 #coffeeSubmit:disabled{opacity:.65;cursor:wait}
 .coffee-reading-text{white-space:pre-wrap;color:var(--muted);font-size:13px;line-height:1.85;margin:12px 0 18px}
