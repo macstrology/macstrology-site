@@ -282,12 +282,12 @@ async def coffee_reading(
     image: UploadFile = File(...),
     topic: str = Form(default="Genel"),
 ) -> dict[str, Any]:
-    """Analyze a user's Turkish coffee cup photo with a vision model."""
-    api_key = os.getenv("OPENAI_API_KEY")
+    """Analyze a Turkish coffee cup photo with Gemini vision."""
+    api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise HTTPException(
             status_code=503,
-            detail="Kahve falı görsel analiz servisi henüz yapılandırılmadı. Sunucuya OPENAI_API_KEY eklenmeli.",
+            detail="Kahve falı görsel analiz servisi yapılandırılmadı. Render ortamına GEMINI_API_KEY eklenmeli.",
         )
     allowed_types = {"image/jpeg", "image/png", "image/webp"}
     if image.content_type not in allowed_types:
@@ -299,60 +299,58 @@ async def coffee_reading(
         raise HTTPException(status_code=400, detail="Yüklenen fotoğraf boş görünüyor.")
 
     encoded = base64.b64encode(image_bytes).decode("ascii")
-    image_url = f"data:{image.content_type};base64,{encoded}"
     prompt = (
         "Sen MACstrology uygulamasının Türk kahvesi falı yorumcususun. "
-        "Yüklenen fincan fotoğrafını dikkatle incele. Önce yalnızca gerçekten seçilebilen "
-        "izleri ve şekilleri tarif et; görüntü bulanıksa bunu açıkça söyle ve şekil uydurma. "
+        "Yüklenen görseli önce dikkatle incele. Görselde gerçekten fincan veya tabak görünmüyorsa "
+        "bunu açıkça belirt ve kahve falı uydurma. Fincan görünüyorsa yalnızca seçilebilen telve "
+        "izlerini ve şekilleri tarif et; görüntü bulanıksa bunu söyle. "
         "Ardından Türk kahvesi falı geleneğindeki sembolik anlamları sıcak, zarif ve ayrıntılı "
         "bir Türkçeyle yorumla. Konu odağı: " + topic + ". "
         "Yanıtı şu başlıklarla ver: 'Fincanda gördüklerim', 'Sembollerin anlamı', "
         "'Aşk ve ilişkiler', 'İş ve para', 'Yakın dönem için mesaj'. "
-        "Her başlığı fotoğrafta gördüğün somut izlerle ilişkilendir; fotoğrafta görünmeyen "
-        "şekilleri gördüğünü iddia etme. Kesin tarih, garanti veya kaçınılmaz gelecek iddiası "
-        "kurma. Bu, geleneksel ve sembolik bir fal yorumudur."
+        "Her başlığı fotoğrafta gördüğün somut izlerle ilişkilendir; görünmeyen şekilleri gördüğünü "
+        "iddia etme. Kesin tarih, garanti veya kaçınılmaz gelecek iddiası kurma. "
+        "Bu, geleneksel ve sembolik bir fal yorumudur."
     )
     payload = {
-        "model": "gpt-4.1-mini",
-        "input": [{
+        "contents": [{
             "role": "user",
-            "content": [
-                {"type": "input_text", "text": prompt},
-                {"type": "input_image", "image_url": image_url, "detail": "high"},
+            "parts": [
+                {"text": prompt},
+                {"inline_data": {"mime_type": image.content_type, "data": encoded}},
             ],
         }],
-        "max_output_tokens": 1100,
+        "generationConfig": {"temperature": 0.8, "maxOutputTokens": 1400},
     }
     try:
-        async with httpx.AsyncClient(timeout=75.0) as client:
+        async with httpx.AsyncClient(timeout=90.0) as client:
             response = await client.post(
-                "https://api.openai.com/v1/responses",
-                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
                 json=payload,
             )
         if response.status_code >= 400:
-            detail = "Görsel yorum servisi şu anda yanıt veremiyor."
+            detail = "Gemini görsel yorum servisi şu anda yanıt veremiyor."
             try:
                 detail = response.json().get("error", {}).get("message", detail)
             except Exception:
                 pass
             raise HTTPException(status_code=502, detail=detail[:500])
         data = response.json()
-        parts = []
-        for item in data.get("output", []):
-            for part in item.get("content", []):
-                if part.get("type") == "output_text" and part.get("text"):
-                    parts.append(part["text"])
-        reading = "\\n\\n".join(parts).strip()
+        candidates = data.get("candidates", [])
+        parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
+        reading = "\\n\\n".join(
+            part.get("text", "") for part in parts if part.get("text")
+        ).strip()
         if not reading:
-            raise HTTPException(status_code=502, detail="Fal yorumu oluşturulamadı; lütfen yeniden dene.")
+            raise HTTPException(status_code=502, detail="Gemini fal yorumu oluşturamadı; lütfen yeniden dene.")
         return {
             "reading": reading,
             "topic": topic,
-            "model": "gpt-4.1-mini vision",
+            "model": "gemini-3.5-flash-lite",
             "notice": "Yorum, fotoğrafta seçilebilen izler ve geleneksel kahve falı sembolleri üzerinden hazırlanmıştır; kesin gelecek bilgisi değildir.",
         }
     except httpx.TimeoutException as exc:
         raise HTTPException(status_code=504, detail="Görsel analizi zaman aşımına uğradı. Lütfen tekrar dene.") from exc
     except httpx.RequestError as exc:
-        raise HTTPException(status_code=502, detail="Görsel yorum servisine şu anda ulaşılamıyor.") from exc
+        raise HTTPException(status_code=502, detail="Gemini görsel yorum servisine şu anda ulaşılamıyor.") from exc
