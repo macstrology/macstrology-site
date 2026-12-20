@@ -279,31 +279,40 @@ def daily_horoscope(request: DailySkyRequest) -> dict[str, Any]:
 
 @app.post("/api/coffee/reading")
 async def coffee_reading(
-    image: UploadFile = File(...),
+    images: list[UploadFile] = File(...),
     topic: str = Form(default="Genel"),
 ) -> dict[str, Any]:
-    """Analyze a Turkish coffee cup photo with Gemini vision."""
+    """Analyze up to three Turkish coffee cup photos together with Gemini vision."""
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise HTTPException(
             status_code=503,
             detail="Kahve falı görsel analiz servisi yapılandırılmadı. Render ortamına GEMINI_API_KEY eklenmeli.",
         )
+    if not images or len(images) > 3:
+        raise HTTPException(status_code=400, detail="Bir ila üç fincan fotoğrafı yükleyebilirsin.")
     allowed_types = {"image/jpeg", "image/png", "image/webp"}
-    if image.content_type not in allowed_types:
-        raise HTTPException(status_code=415, detail="Lütfen JPG, PNG veya WEBP formatında bir fincan fotoğrafı yükle.")
-    image_bytes = await image.read(8 * 1024 * 1024 + 1)
-    if len(image_bytes) > 8 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Fotoğraf en fazla 8 MB olabilir.")
-    if not image_bytes:
-        raise HTTPException(status_code=400, detail="Yüklenen fotoğraf boş görünüyor.")
-
-    encoded = base64.b64encode(image_bytes).decode("ascii")
+    image_parts = []
+    for image in images:
+        if image.content_type not in allowed_types:
+            raise HTTPException(status_code=415, detail="Lütfen JPG, PNG veya WEBP formatında fotoğraflar yükle.")
+        image_bytes = await image.read(8 * 1024 * 1024 + 1)
+        if len(image_bytes) > 8 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Her fotoğraf en fazla 8 MB olabilir.")
+        if not image_bytes:
+            raise HTTPException(status_code=400, detail="Yüklenen fotoğraflardan biri boş görünüyor.")
+        image_parts.append({
+            "inline_data": {
+                "mime_type": image.content_type,
+                "data": base64.b64encode(image_bytes).decode("ascii"),
+            }
+        })
     prompt = (
         "Sen MACstrology uygulamasının Türk kahvesi falı yorumcususun. "
-        "Yüklenen görseli önce dikkatle incele. Görselde gerçekten fincan veya tabak görünmüyorsa "
-        "bunu açıkça belirt ve kahve falı uydurma. Fincan görünüyorsa yalnızca seçilebilen telve "
-        "izlerini ve şekilleri tarif et; görüntü bulanıksa bunu söyle. "
+        "Yüklenen tüm fotoğrafları aynı fincanın farklı açıları olarak birlikte dikkatle incele. "
+        "Fotoğrafları karşılaştır; aynı izi birden fazla kez sayma. Görsellerde gerçekten fincan veya "
+        "tabak görünmüyorsa bunu açıkça belirt ve kahve falı uydurma. Yalnızca seçilebilen telve "
+        "izlerini ve şekilleri tarif et; görüntüler bulanıksa bunu söyle. "
         "Ardından Türk kahvesi falı geleneğindeki sembolik anlamları sıcak, zarif ve ayrıntılı "
         "bir Türkçeyle yorumla. Konu odağı: " + topic + ". "
         "Yanıtı şu başlıklarla ver: 'Fincanda gördüklerim', 'Sembollerin anlamı', "
@@ -315,10 +324,7 @@ async def coffee_reading(
     payload = {
         "contents": [{
             "role": "user",
-            "parts": [
-                {"text": prompt},
-                {"inline_data": {"mime_type": image.content_type, "data": encoded}},
-            ],
+            "parts": [{"text": prompt}, *image_parts],
         }],
         "generationConfig": {"temperature": 0.8, "maxOutputTokens": 1400},
     }
@@ -348,6 +354,7 @@ async def coffee_reading(
             "reading": reading,
             "topic": topic,
             "model": "gemini-3.5-flash-lite",
+            "images_analyzed": len(images),
             "notice": "Yorum, fotoğrafta seçilebilen izler ve geleneksel kahve falı sembolleri üzerinden hazırlanmıştır; kesin gelecek bilgisi değildir.",
         }
     except httpx.TimeoutException as exc:
