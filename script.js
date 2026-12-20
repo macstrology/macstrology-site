@@ -215,7 +215,7 @@ function renderDailyHoroscopes(){
     grid.append(card);
   });
 }
-async function loadDailyHoroscopes(){
+async async function loadDailyHoroscopes(){
   const grid = $('#horoscopeGrid');
   if(!grid) return;
   const dateEl = $('#horoscopeDate');
