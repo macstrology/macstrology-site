@@ -5,7 +5,7 @@ Astrological interpretations are a separate layer and are not scientific predict
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import base64
 import os
 import asyncio
@@ -153,7 +153,7 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
     months: dict[int, list[dict[str, Any]]] = {month: [] for month in range(1, 13)}
     # Sample every five days so a monthly overview is less dependent on one snapshot.
     for day_index in range(0, 365, 5):
-        sample = datetime(2027, 1, 1, 12, tzinfo=timezone.utc) + __import__("datetime").timedelta(days=day_index)
+        sample = datetime(2027, 1, 1, 12, tzinfo=timezone.utc) + timedelta(days=day_index)
         if sample.year != 2027:
             continue
         transit = calculate_bodies(to_julian_day(sample))
