@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import base64
 import os
+import asyncio
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
@@ -344,19 +345,28 @@ async def coffee_reading(
         "generationConfig": {"temperature": 0.8, "maxOutputTokens": 1400},
     }
     try:
+        response = None
+        retryable_statuses = {429, 500, 502, 503, 504}
         async with httpx.AsyncClient(timeout=90.0) as client:
-            response = await client.post(
-                "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-                json=payload,
-            )
-        if response.status_code >= 400:
-            detail = "Gemini görsel yorum servisi şu anda yanıt veremiyor."
+            for attempt in range(3):
+                response = await client.post(
+                    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+                    headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                    json=payload,
+                )
+                if response.status_code not in retryable_statuses or attempt == 2:
+                    break
+                # Temporary provider congestion/rate limits: retry with short backoff.
+                await asyncio.sleep(2 ** attempt)
+        if response is None or response.status_code >= 400:
+            detail = "Kahve falı servisi şu anda yoğun. Biraz sonra yeniden deneyebilirsin."
             try:
-                detail = response.json().get("error", {}).get("message", detail)
+                provider_detail = response.json().get("error", {}).get("message")
+                if provider_detail:
+                    detail = provider_detail
             except Exception:
                 pass
-            raise HTTPException(status_code=502, detail=detail[:500])
+            raise HTTPException(status_code=503, detail=detail[:500])
         data = response.json()
         candidates = data.get("candidates", [])
         parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
