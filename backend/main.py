@@ -347,41 +347,43 @@ async def coffee_reading(
     try:
         response = None
         retryable_statuses = {429, 500, 502, 503, 504}
+        models = ["gemini-3.5-flash", "gemini-3.5-flash-lite"]
+        last_detail = "Kahve falı servisi şu anda yoğun."
         async with httpx.AsyncClient(timeout=90.0) as client:
-            for attempt in range(3):
-                response = await client.post(
-                    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-                    headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-                    json=payload,
-                )
-                if response.status_code not in retryable_statuses or attempt == 2:
-                    break
-                # Temporary provider congestion/rate limits: retry with short backoff.
-                await asyncio.sleep(2 ** attempt)
-        if response is None or response.status_code >= 400:
-            detail = "Kahve falı servisi şu anda yoğun. Biraz sonra yeniden deneyebilirsin."
-            try:
-                provider_detail = response.json().get("error", {}).get("message")
-                if provider_detail:
-                    detail = provider_detail
-            except Exception:
-                pass
-            raise HTTPException(status_code=503, detail=detail[:500])
-        data = response.json()
-        candidates = data.get("candidates", [])
-        parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
-        reading = "\\n\\n".join(
-            part.get("text", "") for part in parts if part.get("text")
-        ).strip()
-        if not reading:
-            raise HTTPException(status_code=502, detail="Gemini fal yorumu oluşturamadı; lütfen yeniden dene.")
-        return {
-            "reading": reading,
-            "topic": topic,
-            "model": "gemini-3.5-flash-lite",
-            "images_analyzed": len(images),
-            "notice": "Geleneksel kahve falı sembollerine dayalı yorum.",
-        }
+            for model_index, model_name in enumerate(models):
+                for attempt in range(2):
+                    response = await client.post(
+                        f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
+                        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                        json=payload,
+                    )
+                    if response.status_code < 400:
+                        data = response.json()
+                        candidates = data.get("candidates", [])
+                        parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
+                        reading = "\\n\\n".join(
+                            part.get("text", "") for part in parts if part.get("text")
+                        ).strip()
+                        if reading:
+                            return {
+                                "reading": reading,
+                                "topic": topic,
+                                "model": model_name,
+                                "images_analyzed": len(images),
+                                "notice": "Geleneksel kahve falı sembollerine dayalı yorum.",
+                            }
+                        last_detail = "Gemini fal yorumu oluşturamadı; lütfen yeniden dene."
+                        break
+                    try:
+                        last_detail = response.json().get("error", {}).get("message", last_detail)
+                    except Exception:
+                        pass
+                    if response.status_code not in retryable_statuses:
+                        break
+                    if attempt == 0:
+                        await asyncio.sleep(2)
+                # If primary model is unavailable, try the supported Flash-Lite fallback.
+        raise HTTPException(status_code=503, detail=f"Kahve falı servisi şu anda yanıt veremiyor. {last_detail[:350]}")
     except httpx.TimeoutException as exc:
         raise HTTPException(status_code=504, detail="Görsel analizi zaman aşımına uğradı. Lütfen tekrar dene.") from exc
     except httpx.RequestError as exc:
