@@ -491,16 +491,31 @@ async function bindForecast2027(){
   const response=await fetch('https://macstrology-site.onrender.com/api/forecast/2027',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({birth_datetime:localDate.toISOString(),latitude:Number(birth.latitude),longitude:Number(birth.longitude)})});
   const payload=await response.json();
   if(!response.ok)throw new Error(payload.detail||'2027 kişisel takvimi hesaplanamadı.');
-  const names={Sun:'Güneş',Moon:'Ay',Venus:'Venüs',Mars:'Mars',Jupiter:'Jüpiter',Saturn:'Satürn',Uranus:'Uranüs',Neptune:'Neptün',Pluto:'Plüton'};
-  const themes={Jupiter:'büyüme, fırsatlar ve yeni ufuklar',Saturn:'sorumluluklar, yapı kurma ve sabır',Uranus:'yenilik, özgürleşme ve beklenmedik değişim',Neptune:'hayaller, sezgiler ve belirsizlikleri ayırt etme',Pluto:'derin dönüşüm ve güç dengeleri'};
-  const aspectCopy={Kavuşum:'Bu iki tema aynı dönemde belirginleşebilir.',Altmışlık:'Bu başlıklar arasında destekleyici bir akış ve değerlendirebileceğin fırsatlar sembolize edilir.',Kare:'Bu başlıklar arasında emek, denge ve yeniden düzenleme ihtiyacı öne çıkabilir.',Üçgen:'Bu temalar arasında daha akıcı ve destekleyici bir dönem sembolize edilir.',Karşıt:'Bu iki alan arasında denge kurma ve farklı ihtiyaçları uzlaştırma teması öne çıkabilir.'};
+  const names={Sun:'Güneş',Moon:'Ay',Mercury:'Merkür',Venus:'Venüs',Mars:'Mars',Jupiter:'Jüpiter',Saturn:'Satürn',Uranus:'Uranüs',Neptune:'Neptün',Pluto:'Plüton'};
+  const themes={Jupiter:'büyüme, fırsatlar ve yeni ufuklar',Saturn:'sorumluluk, sınırlar ve sağlam temeller',Uranus:'yenilik, özgürleşme ve alışılmışın dışına çıkma',Neptune:'hayaller, sezgiler ve belirsizlikleri ayırt etme',Pluto:'derin dönüşüm ve güç dengeleri'};
+  const natalThemes={Sun:'kimliğin, özgüvenin ve hayat yönün',Moon:'duygusal ihtiyaçların ve güven duygun',Venus:'aşk, ilişkiler, uyum ve kişisel değerlerin',Mars:'cesaretin, isteklerin ve harekete geçme biçimin',Jupiter:'inançların, gelişim alanların ve fırsatlara yaklaşımın',Saturn:'sorumlulukların, sınırların ve uzun vadeli hedeflerin};
+  const aspectCopy={
+   Kavuşum:'Bu iki enerji aynı noktada buluşuyor. İlgili konu daha görünür ve yoğun hissedilebilir; bu enerjiyi nasıl kullandığın önemli.',
+   Altmışlık:'Bu açı astrolojide destekleyici kabul edilir. Küçük ama bilinçli adımlar atarsan bu iki alan arasında iş birliği kurabilirsin.',
+   Kare:'Bu açı iki alan arasında gerilim veya çözülmesi gereken bir konuya işaret eder. Acele etmek yerine nerede yeni bir denge gerektiğine bak.',
+   Üçgen:'Bu açı iki alan arasında daha rahat bir akışla ilişkilendirilir. Doğal gelen becerilerini ve mevcut imkânlarını değerlendirebilirsin.',
+   Karşıt:'Bu açı iki farklı ihtiyacı karşı karşıya getirebilir. Bir tarafı seçmektense ikisine de yer açacak bir denge kurmayı deneyebilirsin.'
+  };
   const monthNames=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
   const monthCards=(payload.months||[]).map(month=>{
    const events=month.events||[];
-   const body=events.length?events.map(event=>'<article class="planet-reading"><b>'+escapeHtml(themes[event.transit_planet]||event.transit_planet)+' · '+escapeHtml(names[event.natal_planet]||event.natal_planet)+'</b><p>'+escapeHtml(event.aspect)+': '+escapeHtml(aspectCopy[event.aspect]||'Bu dönemin temasını gözlemleyebilirsin.')+'</p><small>'+new Date(event.date+'T12:00:00').toLocaleDateString('tr-TR')+' civarı · '+escapeHtml(event.transit_planet)+' '+escapeHtml(event.transit_sign)+' · orb '+event.orb+'°'+(event.retrograde?' · Retro':'')+'</small></article>').join(''):'<p class="form-note">Bu ay seçilen ana transitlerde dar orb aralığında belirgin bir temas bulunmadı. Bu, olay olmayacağı anlamına gelmez.</p>';
+   const body=events.length?events.map(event=>{
+    const movingName=names[event.transit_planet]||event.transit_planet;
+    const natalName=names[event.natal_planet]||event.natal_planet;
+    const movingTheme=themes[event.transit_planet]||'değişim ve gelişim';
+    const natalTheme=natalThemes[event.natal_planet]||'kişisel yaşamındaki ilgili konular';
+    const heading=movingName+' · '+natalName+' alanın';
+    const interpretation=movingName+' gezegeninin '+movingTheme+' teması, doğum haritandaki '+natalName+' ile bağlantı kuruyor. '+natalTheme+' konusunda bu temayı daha yakından fark edebilirsin. '+(aspectCopy[event.aspect]||'Bu dönemi ilgili konuları gözlemlemek ve ihtiyaçlarını anlamak için kullanabilirsin.');
+    return '<article class="planet-reading"><b>'+escapeHtml(heading)+'</b><p>'+escapeHtml(interpretation)+'</p><small>'+new Date(event.date+'T12:00:00').toLocaleDateString('tr-TR')+' civarı · '+escapeHtml(movingName)+' '+escapeHtml(event.transit_sign)+' · '+escapeHtml(event.aspect)+' açısı · orb '+event.orb+'°'+(event.retrograde?' · Retro hareket':'')+'</small></article>';
+   }).join(''):'<p class="form-note">Bu ay listelenen ana gezegen geçişlerinde belirlenen orb aralığında belirgin bir açı bulunmadı. Bu, hayatında hiçbir gelişme olmayacağı anlamına gelmez; yalnızca bu takvimde öne çıkan bir açı hesaplanmadı.</p>';
    return '<section class="result-card"><h3>'+monthNames[month.month-1]+'</h3>'+body+'</section>';
   }).join('');
-  target.innerHTML='<div class="report-kicker">MACSTROLOGY · 2027 KİŞİSEL GÖKYÜZÜ TAKVİMİ</div><p class="report-intro">Doğum haritana göre yavaş gezegenlerin temel yerleşimlerinle yaptığı önemli açılar, ay ay listelenmiştir.</p>'+monthCards;
+  target.innerHTML='<div class="report-kicker">MACSTROLOGY · 2027 KİŞİSEL GÖKYÜZÜ TAKVİMİ</div><p class="report-intro">Doğum haritandaki gezegenlerle 2027 gökyüzü arasındaki önemli açılar, ay ay ve anlaşılır yorumlarla listelenmiştir. Her yorumun altında teknik astroloji ayrıntılarını da görebilirsin.</p>'+monthCards;
  }catch(error){target.innerHTML='<div class="result-card"><strong>2027 takvimi şu an yüklenemedi</strong><p>'+escapeHtml(error.message)+'</p><button type="button" class="text-link" id="forecastRetry">Tekrar dene</button></div>';$('#forecastRetry').addEventListener('click',bindForecast2027);}
 }
 function openModule(key){if(key==='birth'){birth();return;}const m=modules[key];if(!m)return;openModal(m.title,m.html);if(key==='tarot')bindTarotCards();
