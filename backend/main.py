@@ -175,6 +175,7 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
                         })
                         break
     output = []
+    scoring_events_by_month: dict[int, list[dict[str, Any]]] = {}
     for month, events in months.items():
         # Keep the closest sampled pass for each planet/aspect/natal-planet combination.
         best: dict[tuple[str, str, str], dict[str, Any]] = {}
@@ -182,6 +183,8 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
             key = (event["transit_planet"], event["natal_planet"], event["aspect"])
             if key not in best or event["orb"] < best[key]["orb"]:
                 best[key] = event
+        # Keep all best aspect matches for scoring; the UI still shows only six.
+        scoring_events_by_month[month] = list(best.values())
         ranked = sorted(best.values(), key=lambda event: event["orb"])[:6]
         output.append({"month": month, "events": ranked})
     # Build symbolic category scores from the same calculated transit events.
@@ -204,7 +207,7 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
         monthly_scores = []
         for month_data in output:
             score = 0.0
-            for event in month_data["events"]:
+            for event in scoring_events_by_month[month_data["month"]]:
                 if event["natal_planet"] in rule["natal"] and event["transit_planet"] in rule["transit"]:
                     orb_factor = max(0.0, 1.0 - event["orb"] / 5.0)
                     score += aspect_weights.get(event["aspect"], 0.5) * orb_factor
