@@ -19,6 +19,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -26,6 +27,11 @@ jobs:
           java-version: 21
       - name: Install dependencies
         run: npm install
+      - name: Stage MACstrology web app
+        run: |
+          mkdir -p www
+          cp index.html script.js styles.css macstrology-hero.png manifest.json service-worker.js www/
+          cp -R icons www/icons
       - name: Generate Android project
         run: npx cap add android
       - name: Copy web app into Android project
