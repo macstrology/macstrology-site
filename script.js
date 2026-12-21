@@ -502,7 +502,30 @@ async function bindForecast2027(){
    Karşıt:'Bu açı iki farklı ihtiyacı karşı karşıya getirebilir. Bir tarafı seçmektense ikisine de yer açacak bir denge kurmayı deneyebilirsin.'
   };
   const monthNames=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-  const highlights=payload.highlights||{};
+  let highlights=payload.highlights||{};
+  // Backward-compatible fallback: if Render is still serving an older backend,
+  // derive the summary from the monthly events already returned by that API.
+  if(!Object.keys(highlights).length){
+   const rules={
+    career:{natal:['Sun','Mars','Jupiter','Saturn'],transit:['Jupiter','Saturn','Uranus','Pluto']},
+    love:{natal:['Venus','Moon'],transit:['Jupiter','Saturn','Uranus','Neptune','Pluto']},
+    money:{natal:['Venus','Jupiter','Saturn'],transit:['Jupiter','Saturn','Uranus','Pluto']},
+    personal:{natal:['Sun','Moon'],transit:['Jupiter','Saturn','Uranus','Neptune','Pluto']}
+   };
+   const weights={Üçgen:1,Altmışlık:.9,Kavuşum:.85,Karşıt:.65,Kare:.6};
+   highlights={};
+   Object.entries(rules).forEach(([key,rule])=>{
+    const scores=(payload.months||[]).map(month=>{
+     const score=(month.events||[]).reduce((sum,event)=>{
+      if(!rule.natal.includes(event.natal_planet)||!rule.transit.includes(event.transit_planet))return sum;
+      return sum+(weights[event.aspect]||.5)*Math.max(0,1-Number(event.orb)/5);
+     },0);
+     return {month:month.month,score:Number(score.toFixed(2))};
+    });
+    const best=scores.reduce((a,b)=>b.score>a.score?b:a,{month:null,score:0});
+    highlights[key]={month:best.score>0?best.month:null,score:best.score,monthly_scores:scores};
+   });
+  }
   const highlightMeta=[
    {key:'career',title:'Kariyer zirvesi',icon:'✦'},
    {key:'love',title:'Aşk ve ilişkiler',icon:'♡'},
