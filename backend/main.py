@@ -383,7 +383,62 @@ async def coffee_reading(
                     if attempt == 0:
                         await asyncio.sleep(2)
                 # If primary model is unavailable, try the supported Flash-Lite fallback.
-        raise HTTPException(status_code=503, detail=f"Kahve falı servisi şu anda yanıt veremiyor. {last_detail[:350]}")
+        # Secondary vision provider: used only when Gemini cannot serve the request.
+        openai_key = os.getenv("OPENAI_API_KEY")
+        if openai_key:
+            openai_content = [{"type": "input_text", "text": prompt}]
+            for part in image_parts:
+                if "text" in part:
+                    continue
+                inline = part.get("inline_data", {})
+                mime = inline.get("mime_type", "image/jpeg")
+                encoded = inline.get("data", "")
+                openai_content.append({
+                    "type": "input_image",
+                    "image_url": f"data:{mime};base64,{encoded}",
+                    "detail": "high",
+                })
+            try:
+                async with httpx.AsyncClient(timeout=90.0) as client:
+                    fallback_response = await client.post(
+                        "https://api.openai.com/v1/responses",
+                        headers={"Authorization": f"Bearer {openai_key}", "Content-Type": "application/json"},
+                        json={
+                            "model": os.getenv("OPENAI_VISION_MODEL", "gpt-5.4-mini"),
+                            "input": [{"role": "user", "content": openai_content}],
+                            "max_output_tokens": 1400,
+                        },
+                    )
+                if fallback_response.status_code < 400:
+                    fallback_data = fallback_response.json()
+                    fallback_text = fallback_data.get("output_text", "").strip()
+                    if not fallback_text:
+                        fallback_text = "\\n\\n".join(
+                            item.get("text", "")
+                            for output in fallback_data.get("output", [])
+                            for item in output.get("content", [])
+                            if item.get("type") in {"output_text", "text"} and item.get("text")
+                        ).strip()
+                    if fallback_text:
+                        return {
+                            "reading": fallback_text,
+                            "topic": topic,
+                            "model": os.getenv("OPENAI_VISION_MODEL", "gpt-5.4-mini"),
+                            "provider": "openai_fallback",
+                            "images_analyzed": len(images),
+                            "notice": "Geleneksel kahve falı sembollerine dayalı yorum.",
+                        }
+                else:
+                    try:
+                        fallback_detail = fallback_response.json().get("error", {}).get("message", "")
+                    except Exception:
+                        fallback_detail = ""
+                    last_detail += f" | Yedek servis: {fallback_detail[:220]}"
+            except httpx.RequestError as fallback_exc:
+                last_detail += f" | Yedek servis bağlantı hatası: {str(fallback_exc)[:180]}"
+        else:
+            last_detail += " | Yedek servis henüz yapılandırılmadı (OPENAI_API_KEY eksik)."
+        raise HTTPException(status_code=503, detail=f"Kahve falı servisleri şu anda yanıt veremiyor. {last_detail[:500]}")
     except httpx.TimeoutException as exc:
         raise HTTPException(status_code=504, detail="Görsel analizi zaman aşımına uğradı. Lütfen tekrar dene.") from exc
     except httpx.RequestError as exc:
