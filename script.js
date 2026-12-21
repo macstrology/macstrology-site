@@ -502,6 +502,22 @@ async function bindForecast2027(){
    Karşıt:'Bu açı iki farklı ihtiyacı karşı karşıya getirebilir. Bir tarafı seçmektense ikisine de yer açacak bir denge kurmayı deneyebilirsin.'
   };
   const monthNames=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  const highlights=payload.highlights||{};
+  const highlightMeta=[
+   {key:'career',title:'Kariyer zirvesi',icon:'✦'},
+   {key:'love',title:'Aşk ve ilişkiler',icon:'♡'},
+   {key:'money',title:'Maddi konular',icon:'◇'},
+   {key:'personal',title:'Kişisel gelişim',icon:'☾'}
+  ];
+  const highlightCards=highlightMeta.map(item=>{
+   const data=highlights[item.key]||{};
+   const month=data.month?monthNames[data.month-1]:'Belirgin dönem yok';
+   const detail=data.month
+    ? 'Doğum haritandaki ilgili gezegenlerle 2027 geçişleri arasında bu kategoride en belirgin sembolik vurgu bu ayda hesaplandı.'
+    : 'Bu kategori için seçilen göstergelerde belirgin bir ay öne çıkmadı.';
+   return '<article class="result-card"><small>'+item.icon+' '+item.title+'</small><h3>'+escapeHtml(month)+'</h3><p>'+escapeHtml(detail)+'</p></article>';
+  }).join('');
+  const highlightSection='<section class="result-card"><h3>2027 yılının öne çıkan dönemleri</h3><p class="report-intro">Bu başlıklar doğum haritandaki gezegenlerle 2027 transitlerinin sembolik eşleşmelerinden hesaplandı. Kesin olay veya başarı garantisi değildir.</p><div class="forecast-highlights">'+highlightCards+'</div></section>';
   const monthCards=(payload.months||[]).map(month=>{
    const events=month.events||[];
    const body=events.length?events.map(event=>{
@@ -515,7 +531,7 @@ async function bindForecast2027(){
    }).join(''):'<p class="form-note">Bu ay listelenen ana gezegen geçişlerinde belirlenen orb aralığında belirgin bir açı bulunmadı. Bu, hayatında hiçbir gelişme olmayacağı anlamına gelmez; yalnızca bu takvimde öne çıkan bir açı hesaplanmadı.</p>';
    return '<section class="result-card"><h3>'+monthNames[month.month-1]+'</h3>'+body+'</section>';
   }).join('');
-  target.innerHTML='<div class="report-kicker">MACSTROLOGY · 2027 KİŞİSEL GÖKYÜZÜ TAKVİMİ</div><p class="report-intro">Doğum haritandaki gezegenlerle 2027 gökyüzü arasındaki önemli açılar, ay ay ve anlaşılır yorumlarla listelenmiştir. Her yorumun altında teknik astroloji ayrıntılarını da görebilirsin.</p>'+monthCards;
+  target.innerHTML='<div class="report-kicker">MACSTROLOGY · 2027 KİŞİSEL GÖKYÜZÜ TAKVİMİ</div><p class="report-intro">Doğum haritana göre 2027 yılının öne çıkan dönemleri ve ay ay gökyüzü yorumların.</p>'+highlightSection+monthCards;
  }catch(error){target.innerHTML='<div class="result-card"><strong>2027 takvimi şu an yüklenemedi</strong><p>'+escapeHtml(error.message)+'</p><button type="button" class="text-link" id="forecastRetry">Tekrar dene</button></div>';$('#forecastRetry').addEventListener('click',bindForecast2027);}
 }
 function openModule(key){if(key==='birth'){birth();return;}const m=modules[key];if(!m)return;openModal(m.title,m.html);if(key==='tarot')bindTarotCards();
