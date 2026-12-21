@@ -347,7 +347,7 @@ async def coffee_reading(
     try:
         response = None
         retryable_statuses = {429, 500, 502, 503, 504}
-        models = ["gemini-3.5-flash", "gemini-3.5-flash-lite"]
+        models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
         last_detail = "Kahve falı servisi şu anda yoğun."
         async with httpx.AsyncClient(timeout=90.0) as client:
             for model_index, model_name in enumerate(models):
