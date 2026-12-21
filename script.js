@@ -493,7 +493,7 @@ async function bindForecast2027(){
   if(!response.ok)throw new Error(payload.detail||'2027 kişisel takvimi hesaplanamadı.');
   const names={Sun:'Güneş',Moon:'Ay',Mercury:'Merkür',Venus:'Venüs',Mars:'Mars',Jupiter:'Jüpiter',Saturn:'Satürn',Uranus:'Uranüs',Neptune:'Neptün',Pluto:'Plüton'};
   const themes={Jupiter:'büyüme, fırsatlar ve yeni ufuklar',Saturn:'sorumluluk, sınırlar ve sağlam temeller',Uranus:'yenilik, özgürleşme ve alışılmışın dışına çıkma',Neptune:'hayaller, sezgiler ve belirsizlikleri ayırt etme',Pluto:'derin dönüşüm ve güç dengeleri'};
-  const natalThemes={Sun:'kimliğin, özgüvenin ve hayat yönün',Moon:'duygusal ihtiyaçların ve güven duygun',Venus:'aşk, ilişkiler, uyum ve kişisel değerlerin',Mars:'cesaretin, isteklerin ve harekete geçme biçimin',Jupiter:'inançların, gelişim alanların ve fırsatlara yaklaşımın',Saturn:'sorumlulukların, sınırların ve uzun vadeli hedeflerin};
+  const natalThemes={Sun:'kimliğin, özgüvenin ve hayat yönün',Moon:'duygusal ihtiyaçların ve güven duygun',Venus:'aşk, ilişkiler, uyum ve kişisel değerlerin',Mars:'cesaretin, isteklerin ve harekete geçme biçimin',Jupiter:'inançların, gelişim alanların ve fırsatlara yaklaşımın',Saturn:'sorumlulukların, sınırların ve uzun vadeli hedeflerin'};
   const aspectCopy={
    Kavuşum:'Bu iki enerji aynı noktada buluşuyor. İlgili konu daha görünür ve yoğun hissedilebilir; bu enerjiyi nasıl kullandığın önemli.',
    Altmışlık:'Bu açı astrolojide destekleyici kabul edilir. Küçük ama bilinçli adımlar atarsan bu iki alan arasında iş birliği kurabilirsin.',
