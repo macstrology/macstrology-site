@@ -147,6 +147,20 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(status_code=422, detail=f"Birth chart calculation failed: {exc}") from exc
 
+    cusp_values = [float(value) % 360 for value in cusps]
+
+    def house_for_longitude(longitude: float) -> int:
+        position = float(longitude) % 360
+        for index in range(12):
+            start = cusp_values[index]
+            end = cusp_values[(index + 1) % 12]
+            distance = (position - start) % 360
+            span = (end - start) % 360
+            if distance < span:
+                return index + 1
+        return 12
+
+    natal_houses = {name: house_for_longitude(data["longitude"]) for name, data in natal.items()}
     transit_names = ("Jupiter", "Saturn", "Uranus", "Neptune", "Pluto")
     natal_names = ("Sun", "Moon", "Venus", "Mars", "Jupiter", "Saturn")
     aspect_targets = ((0, "Kavuşum"), (60, "Altmışlık"), (90, "Kare"), (120, "Üçgen"), (180, "Karşıt"))
@@ -171,6 +185,8 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
                             "aspect": aspect_name,
                             "orb": round(orb, 2),
                             "transit_sign": transit[moving]["sign"],
+                            "transit_house": house_for_longitude(transit[moving]["longitude"]),
+                            "natal_house": natal_houses[natal_name],
                             "retrograde": transit[moving]["retrograde"],
                         })
                         break
@@ -190,10 +206,10 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
     # Build symbolic category scores from the same calculated transit events.
     # These scores describe emphasis in the chart, not probabilities or guaranteed outcomes.
     category_rules = {
-        "career": {"natal": {"Sun", "Mars", "Jupiter", "Saturn"}, "transit": {"Jupiter", "Saturn", "Uranus", "Pluto"}},
-        "love": {"natal": {"Venus", "Moon"}, "transit": {"Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"}},
-        "money": {"natal": {"Venus", "Jupiter", "Saturn"}, "transit": {"Jupiter", "Saturn", "Uranus", "Pluto"}},
-        "personal": {"natal": {"Sun", "Moon"}, "transit": {"Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"}},
+        "career": {"natal": {"Sun", "Mars", "Jupiter", "Saturn"}, "transit": {"Jupiter", "Saturn", "Uranus", "Pluto"}, "houses": {10, 6}},
+        "love": {"natal": {"Venus", "Moon"}, "transit": {"Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"}, "houses": {5, 7}},
+        "money": {"natal": {"Venus", "Jupiter", "Saturn"}, "transit": {"Jupiter", "Saturn", "Uranus", "Pluto"}, "houses": {2, 8}},
+        "personal": {"natal": {"Sun", "Moon"}, "transit": {"Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"}, "houses": {1, 9, 12}},
     }
     aspect_weights = {"Üçgen": 1.0, "Altmışlık": 0.9, "Kavuşum": 0.85, "Karşıt": 0.65, "Kare": 0.6}
     category_labels = {
@@ -208,16 +224,27 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
         for month_data in output:
             score = 0.0
             for event in scoring_events_by_month[month_data["month"]]:
-                if event["natal_planet"] in rule["natal"] and event["transit_planet"] in rule["transit"]:
+                natal_match = event["natal_planet"] in rule["natal"]
+                house_match = event["transit_house"] in rule["houses"] or event["natal_house"] in rule["houses"]
+                if event["transit_planet"] in rule["transit"] and (natal_match or house_match):
                     orb_factor = max(0.0, 1.0 - event["orb"] / 5.0)
                     score += aspect_weights.get(event["aspect"], 0.5) * orb_factor
             monthly_scores.append({"month": month_data["month"], "score": round(score, 2)})
         best = max(monthly_scores, key=lambda item: item["score"])
+        winning_events = [
+            event for event in scoring_events_by_month[best["month"]]
+            if event["transit_planet"] in rule["transit"]
+            and (event["natal_planet"] in rule["natal"]
+                 or event["transit_house"] in rule["houses"]
+                 or event["natal_house"] in rule["houses"])
+        ] if best["score"] > 0 else []
+        winning_events = sorted(winning_events, key=lambda event: event["orb"])[:3]
         highlights[category] = {
             "label": category_labels[category],
             "month": best["month"] if best["score"] > 0 else None,
             "score": best["score"],
             "monthly_scores": monthly_scores,
+            "reasons": winning_events,
         }
 
     return {
