@@ -184,11 +184,45 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
                 best[key] = event
         ranked = sorted(best.values(), key=lambda event: event["orb"])[:6]
         output.append({"month": month, "events": ranked})
+    # Build symbolic category scores from the same calculated transit events.
+    # These scores describe emphasis in the chart, not probabilities or guaranteed outcomes.
+    category_rules = {
+        "career": {"natal": {"Sun", "Mars", "Jupiter", "Saturn"}, "transit": {"Jupiter", "Saturn", "Uranus", "Pluto"}},
+        "love": {"natal": {"Venus", "Moon"}, "transit": {"Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"}},
+        "money": {"natal": {"Venus", "Jupiter", "Saturn"}, "transit": {"Jupiter", "Saturn", "Uranus", "Pluto"}},
+        "personal": {"natal": {"Sun", "Moon"}, "transit": {"Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"}},
+    }
+    aspect_weights = {"Üçgen": 1.0, "Altmışlık": 0.9, "Kavuşum": 0.85, "Karşıt": 0.65, "Kare": 0.6}
+    category_labels = {
+        "career": "Kariyer ve hedefler",
+        "love": "Aşk ve ilişkiler",
+        "money": "Para ve kaynaklar",
+        "personal": "Kişisel gelişim",
+    }
+    highlights = {}
+    for category, rule in category_rules.items():
+        monthly_scores = []
+        for month_data in output:
+            score = 0.0
+            for event in month_data["events"]:
+                if event["natal_planet"] in rule["natal"] and event["transit_planet"] in rule["transit"]:
+                    orb_factor = max(0.0, 1.0 - event["orb"] / 5.0)
+                    score += aspect_weights.get(event["aspect"], 0.5) * orb_factor
+            monthly_scores.append({"month": month_data["month"], "score": round(score, 2)})
+        best = max(monthly_scores, key=lambda item: item["score"])
+        highlights[category] = {
+            "label": category_labels[category],
+            "month": best["month"] if best["score"] > 0 else None,
+            "score": best["score"],
+            "monthly_scores": monthly_scores,
+        }
+
     return {
         "year": 2027,
         "engine": "Swiss Ephemeris 3",
         "months": output,
-        "notice": "Monthly sampled transit-to-natal aspects are symbolic astrology content, not scientifically validated predictions or guaranteed events.",
+        "highlights": highlights,
+        "notice": "Highlights are symbolic astrology indicators based on sampled transit-to-natal aspects, not scientifically validated predictions or guaranteed outcomes.",
     }
 
 @app.post("/api/sky/today")
