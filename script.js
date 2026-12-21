@@ -276,8 +276,7 @@ function bindStarChart(){
   if(!name||!Number.isFinite(latitude)||!Number.isFinite(longitude)||Number.isNaN(localDate.getTime())){notify('Lütfen tüm doğum bilgilerini kontrol et.');return;}
   const button=$('#starSubmit'), result=$('#starResult'), topic=String(data.get('topic'));
   if(!currentUser){notify('Doğum bilgilerini kaydetmek için önce hesabına giriş yap.');openAuthForm('login');return;}
-  const cityName=city.trim();
-  const cityOption=form.elements.city.selectedOptions[0];
+  const cityName=form.elements.city.selectedOptions[0]?.textContent?.trim()||city;
   button.disabled=true;button.textContent='Bilgilerin kaydediliyor…';
   try{
    await saveBirthDetails({birthDate:String(data.get('date')),birthTime:String(data.get('time')),birthCity:cityName,latitude,longitude});
