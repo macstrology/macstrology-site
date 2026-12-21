@@ -55,6 +55,11 @@ class ChartRequest(BaseModel):
     longitude: float = Field(..., ge=-180, le=180)
     house_system: str = Field(default="P", min_length=1, max_length=1)
 
+class YearForecastRequest(BaseModel):
+    birth_datetime: datetime = Field(..., description="ISO-8601 datetime including UTC offset")
+    latitude: float = Field(..., ge=-90, le=90)
+    longitude: float = Field(..., ge=-180, le=180)
+
 class DailySkyRequest(BaseModel):
     datetime_utc: datetime | None = None
 
@@ -130,6 +135,60 @@ def natal_chart(request: ChartRequest) -> dict[str, Any]:
         "planets": bodies,
         "houses": houses,
         "notice": "Astronomical positions are calculated values. Astrological interpretations are not scientifically established predictions.",
+    }
+
+@app.post("/api/forecast/2027")
+def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
+    """Monthly transit-to-natal aspect windows for a symbolic 2027 overview."""
+    natal_jd = to_julian_day(request.birth_datetime)
+    try:
+        natal = calculate_bodies(natal_jd)
+        cusps, _ascmc = swe.houses_ex(natal_jd, request.latitude, request.longitude, b"P")
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Birth chart calculation failed: {exc}") from exc
+
+    transit_names = ("Jupiter", "Saturn", "Uranus", "Neptune", "Pluto")
+    natal_names = ("Sun", "Moon", "Venus", "Mars", "Jupiter", "Saturn")
+    aspect_targets = ((0, "Kavuşum"), (60, "Altmışlık"), (90, "Kare"), (120, "Üçgen"), (180, "Karşıt"))
+    months: dict[int, list[dict[str, Any]]] = {month: [] for month in range(1, 13)}
+    # Sample every five days so a monthly overview is less dependent on one snapshot.
+    for day_index in range(0, 365, 5):
+        sample = datetime(2027, 1, 1, 12, tzinfo=timezone.utc) + __import__("datetime").timedelta(days=day_index)
+        if sample.year != 2027:
+            continue
+        transit = calculate_bodies(to_julian_day(sample))
+        for moving in transit_names:
+            for natal_name in natal_names:
+                separation = angular_distance(transit[moving]["longitude"], natal[natal_name]["longitude"])
+                for exact, aspect_name in aspect_targets:
+                    orb = abs(separation - exact)
+                    limit = 3.0 if moving in ("Uranus", "Neptune", "Pluto") else 4.0
+                    if orb <= limit:
+                        months[sample.month].append({
+                            "date": sample.date().isoformat(),
+                            "transit_planet": moving,
+                            "natal_planet": natal_name,
+                            "aspect": aspect_name,
+                            "orb": round(orb, 2),
+                            "transit_sign": transit[moving]["sign"],
+                            "retrograde": transit[moving]["retrograde"],
+                        })
+                        break
+    output = []
+    for month, events in months.items():
+        # Keep the closest sampled pass for each planet/aspect/natal-planet combination.
+        best: dict[tuple[str, str, str], dict[str, Any]] = {}
+        for event in events:
+            key = (event["transit_planet"], event["natal_planet"], event["aspect"])
+            if key not in best or event["orb"] < best[key]["orb"]:
+                best[key] = event
+        ranked = sorted(best.values(), key=lambda event: event["orb"])[:6]
+        output.append({"month": month, "events": ranked})
+    return {
+        "year": 2027,
+        "engine": "Swiss Ephemeris 3",
+        "months": output,
+        "notice": "Monthly sampled transit-to-natal aspects are symbolic astrology content, not scientifically validated predictions or guaranteed events.",
     }
 
 @app.post("/api/sky/today")
