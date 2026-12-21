@@ -510,7 +510,7 @@ if(key==='forecast2027')bindForecast2027();
 if(key==='yildizname')bindStarChart();
 
 if(key==='spirituel')bindSpirituel();}
-function $(s){return [...document.querySelectorAll(s)];}
+function $$(s){return [...document.querySelectorAll(s)];}
 $('#loginBtn').addEventListener('click',login);
 $('#birthBtn').addEventListener('click',birth);
 $('#premiumBtn').addEventListener('click',()=>openModal('MACstrology Premium',`<p class="modal-lead">Kişisel gökyüzü yolculuğunu daha derinleştirmek için tasarlanan üyelik.</p><div class="result-card"><strong>Premium ile planlananlar</strong><ul><li>Detaylı doğum haritası raporları</li><li>Kişisel transit ve dönem analizleri</li><li>Genişletilmiş tarot açılımları</li><li>Reklamsız ve kaydedilebilir içerikler</li></ul><small>Fiyatlandırma, ödeme ve üyelik sistemi henüz etkinleştirilmedi.</small></div><button class="gold-btn" id="premiumNotify">Lansmandan haberdar et</button>`));
