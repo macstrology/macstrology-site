@@ -75,13 +75,13 @@ async function openAccount(){
   notify('Fal geçmişinden silindi.');openAccount();
  }));
 }
-function birth(){openModal('Doğum haritanı oluştur', `<p class="modal-lead">Haritanın hesaplanabilmesi için doğum bilgilerini gir.</p><form id="birthForm" class="app-form"><label>Adın<input name="name" placeholder="Adın" required></label><label>Doğum tarihi<input name="date" type="date" required></label><label>Doğum saati<input name="time" type="time" required></label><label>Doğum yeri<input name="place" placeholder="Şehir, ülke" required></label><button class="gold-btn" type="submit">Bilgilerimi gönder ↗</button></form><p class="form-note">Yükselen, evler ve gezegen dereceleri için hassas astronomik hesaplama motoru ayrıca bağlanacak.</p>`); $('#birthForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget);const date=new Date(f.get('date')+'T12:00:00');openModal('Bilgilerin alındı',`<div class="result-orb">☾</div><p class="modal-lead">${escapeHtml(f.get('name'))}, doğum bilgilerini aldık.</p><div class="result-card"><span>Güneş burcu ön bilgisi</span><strong>${signForDate(date)}</strong><small>Bu yalnızca tarih aralığına göre belirlenen Güneş burcu ön bilgisidir. Tam doğum haritan henüz hesaplanmadı.</small></div><p class="form-note">Doğum bilgilerin bu prototipte sunucuya gönderilmez veya kaydedilmez.</p>`);});}
+function birth(){if(!currentUser){openAuthForm('login');return;}openModule('yildizname');}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const modules={
  coffee:{title:'Kahve falı',html:`<p class="modal-lead">Fincanının içini aydınlıkta, mümkünse birkaç açıdan fotoğrafla. Görünen izleri inceleyip geleneksel kahve falı sembolleriyle yorumlayalım.</p><form id="coffeeForm" class="app-form"><label>Fincan fotoğrafların (en fazla 3)<input id="coffeeImage" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple required></label><div id="coffeePreview" class="coffee-preview-grid" aria-live="polite"></div><p class="form-note">Her fotoğrafın türünü seç: Tabak veya Fincan içi.</p><label>Falının odağı<select name="topic"><option>Genel</option><option>Aşk ve ilişkiler</option><option>İş ve kariyer</option><option>Para ve bereket</option></select></label><button class="gold-btn" id="coffeeSubmit" type="submit">Fincanımı yorumla ☾</button></form><div id="coffeeResult" aria-live="polite"></div><p class="form-note">Daha net fotoğraflar daha iyi sembol analizi sağlar.</p>`},
  tarot:{title:'Tarot yolculuğu',html:`<p class="modal-lead">Aklındaki niyeti belirle. 78 kartlık desteden üç kart seçerek geçmiş, şimdi ve olası yön açılımını keşfet.</p><form id="tarotIntent" class="app-form"><label>Hangi konuda açılım istiyorsun?<select id="tarotTopic"><option>Aşk ve ilişkiler</option><option>İş ve kariyer</option><option>Para ve bereket</option><option>Kişisel yolculuk</option><option>Genel</option></select></label><label>Niyetin veya sorun (isteğe bağlı)<textarea id="tarotQuestion" rows="2" maxlength="240" placeholder="Aklındaki soruyu kısaca yaz..."></textarea></label><p class="form-note">Sorun yalnızca bu açılımı yorumlamak için kullanılır; kesin gelecek veya değişmez kader vaadi verilmez.</p></form><p class="form-note" id="tarotPickStatus">78 kapalı kart arasından kendi seçtiğin üç karta dokun. Seçim sıran Geçmiş, Şimdi ve Olası yön olacak.</p><div class="tarot-grid">${Array.from({length:78},(_,i)=>`<button type="button" class="tarot-card" data-deck-index="${i}" aria-label="${i+1}. kapalı tarot kartı"><span>✦</span><b>${String(i+1).padStart(2,'0')}</b><small>Seç</small></button>`).join('')}</div><div id="tarotResult" aria-live="polite"></div>`},
  durugoru:{title:'Duru görü',html:`<p class="modal-lead">Bir konu seç; sana düşünmek için sembolik bir mesaj sunalım.</p><form id="intuitionForm" class="app-form"><label>Hangi konuda düşünmek istiyorsun?<select><option>Aşk ve ilişkiler</option><option>Kariyer ve hedefler</option><option>Kişisel gelişim</option><option>Genel enerji</option></select></label><label>Sorun (isteğe bağlı)<textarea rows="3" placeholder="Aklından geçen soruyu yaz..."></textarea></label><button class="gold-btn">Sembolik mesajımı al</button></form><div id="intuitionResult"></div><p class="form-note">Duru görü bilimsel olarak doğrulanmış bir tahmin yöntemi değildir; içerik öz değerlendirme amaçlıdır.</p>`},
- yildizname:{title:'Kişisel Yıldızname',html:`<p class="modal-lead">Doğduğun anın gökyüzünü Swiss Ephemeris ile hesaplayalım. Doğum bilgilerin bu hesaplama için kullanılır; kayıt altına alınmaz.</p><form id="starForm" class="app-form"><label>Adın ve soyadın<input name="name" required maxlength="80" placeholder="Adın ve soyadın"></label><label>Doğum tarihin<input name="date" type="date" required></label><label>Doğum saatin<input name="time" type="time" required></label><label>Doğum şehrin<select name="city" required><option value="">Şehir seç</option><option value="37.9144,40.2306">Diyarbakır</option><option value="41.0082,28.9784">İstanbul</option><option value="39.9334,32.8597">Ankara</option><option value="38.4237,27.1428">İzmir</option><option value="36.8969,30.7133">Antalya</option><option value="40.1885,29.0610">Bursa</option><option value="37.0662,37.3833">Gaziantep</option><option value="37.0000,35.3213">Adana</option><option value="38.7312,35.4787">Kayseri</option><option value="37.7648,30.5566">Isparta</option><option value="39.7667,30.5256">Eskişehir</option><option value="40.7654,29.9408">Kocaeli</option><option value="41.2867,36.3300">Samsun</option><option value="40.9128,38.3895">Giresun</option><option value="40.1553,26.4142">Çanakkale</option><option value="39.6484,27.8826">Balıkesir</option><option value="38.3554,38.3335">Malatya</option><option value="37.9250,40.2110">Şanlıurfa</option><option value="39.7191,43.0503">Van</option><option value="39.9055,41.2658">Erzurum</option></select></label><label>Yıldızname odağı<select name="topic"><option>Genel yaşam</option><option>Aşk ve ilişkiler</option><option>İş ve kariyer</option><option>Para ve kaynaklar</option><option>Kişisel gelişim</option></select></label><button class="gold-btn" id="starSubmit" type="submit">Doğum haritamı hesapla ✦</button></form><div id="starResult" aria-live="polite"></div><p class="form-note">Hesaplama gerçek astronomik gezegen konumlarına dayanır. Astrolojik anlamlar geleneksel sembolik yorumlardır; bilimsel gelecek tahmini değildir. Doğum saati doğru değilse yükselen ve evler de doğru olmayabilir.</p>`},
+ yildizname:{title:'Kişisel Yıldızname',html:`<p class="modal-lead">Doğum bilgilerini hesabına bir kez kaydet. Sonraki ziyaretlerinde otomatik yüklensin; istediğinde güncelleyebilirsin.</p><form id="starForm" class="app-form"><label>Adın ve soyadın<input name="name" required maxlength="80" placeholder="Adın ve soyadın"></label><label>Doğum tarihin<input name="date" type="date" required></label><label>Doğum saatin<input name="time" type="time" required></label><label>Doğum şehrin<select name="city" required><option value="">Şehir seç</option><option value="37.9144,40.2306">Diyarbakır</option><option value="41.0082,28.9784">İstanbul</option><option value="39.9334,32.8597">Ankara</option><option value="38.4237,27.1428">İzmir</option><option value="36.8969,30.7133">Antalya</option><option value="40.1885,29.0610">Bursa</option><option value="37.0662,37.3833">Gaziantep</option><option value="37.0000,35.3213">Adana</option><option value="38.7312,35.4787">Kayseri</option><option value="37.7648,30.5566">Isparta</option><option value="39.7667,30.5256">Eskişehir</option><option value="40.7654,29.9408">Kocaeli</option><option value="41.2867,36.3300">Samsun</option><option value="40.9128,38.3895">Giresun</option><option value="40.1553,26.4142">Çanakkale</option><option value="39.6484,27.8826">Balıkesir</option><option value="38.3554,38.3335">Malatya</option><option value="37.9250,40.2110">Şanlıurfa</option><option value="39.7191,43.0503">Van</option><option value="39.9055,41.2658">Erzurum</option></select></label><label>Yıldızname odağı<select name="topic"><option>Genel yaşam</option><option>Aşk ve ilişkiler</option><option>İş ve kariyer</option><option>Para ve kaynaklar</option><option>Kişisel gelişim</option></select></label><button class="gold-btn" id="starSubmit" type="submit">Doğum haritamı hesapla ✦</button></form><div id="starResult" aria-live="polite"></div><p class="form-note">Hesaplama gerçek astronomik gezegen konumlarına dayanır. Astrolojik anlamlar geleneksel sembolik yorumlardır; bilimsel gelecek tahmini değildir. Doğum saati doğru değilse yükselen ve evler de doğru olmayabilir.</p>`},
  mooncare:{title:'Ay Takvimi & Güzellik Ritüelleri',html:`<p class="modal-lead">Ayın evrelerine göre geleneksel güzellik ve bakım takvimini keşfet. Bir güne dokun, o günün ritüel önerilerini gör.</p><div class="mooncare-toolbar"><button type="button" id="moonPrev" aria-label="Önceki ay">‹</button><strong id="moonMonthLabel"></strong><button type="button" id="moonNext" aria-label="Sonraki ay">›</button></div><div class="mooncare-legend"><span>🌑 Yeni ay</span><span>🌓 İlk dördün</span><span>🌕 Dolunay</span><span>🌗 Son dördün</span></div><div id="mooncareCalendar" class="mooncare-calendar" aria-live="polite"></div><div id="mooncareDetail" class="mooncare-detail" aria-live="polite"></div><p class="form-note">Bu takvim ay evrelerini yaklaşık astronomik döngü hesabıyla gösterir. Bakım önerileri geleneksel astrolojik inanışlara dayanır; saçın uzamasını, boyanın tutmasını veya cilt sonucunu bilimsel olarak belirlediği kanıtlanmış değildir.</p>`},
  spirituel:{title:'Spiritüel yaşam',html:`<p class="modal-lead">Kendine ayıracağın küçük bir mola seç.</p><div class="choice-list"><button data-practice="nefes"><span>☾</span><b>3 dakikalık nefes molası</b><small>Ritmini yavaşlat, ana dön.</small></button><button data-practice="meditasyon"><span>✧</span><b>Günlük farkındalık</b><small>Bugün neye alan açmak istiyorsun?</small></button><button data-practice="gunluk"><span>✎</span><b>Ay günlüğü</b><small>Duygularını birkaç cümleyle yaz.</small></button></div><div id="practiceResult"></div>`}
 };
@@ -235,8 +235,39 @@ function bindCoffeeReading(){
     }
   });
 }
+async function loadSavedBirthDetails(form){
+ if(!currentUser)return;
+ const {data,error}=await supabaseClient.from('birth_details').select('id,birth_date,birth_time,birth_city,latitude,longitude').eq('user_id',currentUser.id).maybeSingle();
+ if(error)throw new Error('Kayıtlı doğum bilgilerin alınamadı: '+error.message);
+ if(!data)return;
+ form.elements.date.value=data.birth_date||'';
+ form.elements.time.value=String(data.birth_time||'').slice(0,5);
+ const citySelect=form.elements.city;
+ const coords=Number(data.latitude)+','+Number(data.longitude);
+ let option=[...citySelect.options].find(o=>o.value===coords);
+ if(!option){
+  option=document.createElement('option');option.value=coords;option.textContent=data.birth_city||'Kayıtlı doğum yerim';citySelect.append(option);
+ }
+ citySelect.value=coords;
+ const nameInput=form.elements.name;
+ if(nameInput&&currentUser.user_metadata?.display_name)nameInput.value=currentUser.user_metadata.display_name;
+}
+async function saveBirthDetails({birthDate,birthTime,birthCity,latitude,longitude}){
+ const {data:existing,error:readError}=await supabaseClient.from('birth_details').select('id').eq('user_id',currentUser.id).maybeSingle();
+ if(readError)throw new Error('Doğum bilgileri kontrol edilemedi: '+readError.message);
+ const record={user_id:currentUser.id,birth_date:birthDate,birth_time:birthTime,birth_city:birthCity,latitude,longitude,updated_at:new Date().toISOString()};
+ const result=existing
+  ?await supabaseClient.from('birth_details').update(record).eq('id',existing.id)
+  :await supabaseClient.from('birth_details').insert(record);
+ if(result.error)throw new Error('Doğum bilgileri kaydedilemedi: '+result.error.message);
+}
 function bindStarChart(){
  const form=$('#starForm');
+ if(!currentUser){
+  const note=document.createElement('p');note.className='form-note';note.textContent='Doğum bilgilerini hesabına kaydetmek için önce giriş yap.';
+  form.before(note);
+ }
+ loadSavedBirthDetails(form).catch(error=>notify(error.message));
  form.addEventListener('submit',async e=>{
   e.preventDefault();
   const data=new FormData(form), name=String(data.get('name')||'').trim(), city=String(data.get('city')||'');
@@ -244,6 +275,15 @@ function bindStarChart(){
   const localDate=new Date(String(data.get('date'))+'T'+String(data.get('time'))+':00');
   if(!name||!Number.isFinite(latitude)||!Number.isFinite(longitude)||Number.isNaN(localDate.getTime())){notify('Lütfen tüm doğum bilgilerini kontrol et.');return;}
   const button=$('#starSubmit'), result=$('#starResult'), topic=String(data.get('topic'));
+  if(!currentUser){notify('Doğum bilgilerini kaydetmek için önce hesabına giriş yap.');openAuthForm('login');return;}
+  const cityName=city.trim();
+  const cityOption=form.elements.city.selectedOptions[0];
+  button.disabled=true;button.textContent='Bilgilerin kaydediliyor…';
+  try{
+   await saveBirthDetails({birthDate:String(data.get('date')),birthTime:String(data.get('time')),birthCity:cityName,latitude,longitude});
+  }catch(saveError){
+   notify(saveError.message);button.disabled=false;button.textContent='Doğum haritamı hesapla ✦';return;
+  }
   button.disabled=true;button.textContent='Haritan hazırlanıyor…';
   result.innerHTML='<div class="result-card"><strong>Doğum haritan hazırlanıyor</strong><p>Gezegenler, evler ve temel açılar hesaplanıyor…</p></div>';
   try{
@@ -277,6 +317,7 @@ function bindStarChart(){
    const card=document.createElement('div');card.className='result-card natal-report';
    const add=(tag,cls,txt,parent=card)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=txt;parent.append(el);return el;};
    add('div','report-kicker','MACSTROLOGY · KİŞİSEL DOĞUM HARİTASI');
+   add('p','form-note','Doğum bilgilerin hesabına kaydedildi; sonraki ziyaretinde otomatik yüklenecek.');
    add('h2','report-title',name+' için yıldızname');
    add('p','report-intro','Doğum anı: '+localDate.toLocaleString('tr-TR')+' · Tropikal zodyak · Placidus ev sistemi · Swiss Ephemeris 3');
    const summary=document.createElement('div');summary.className='report-summary';
