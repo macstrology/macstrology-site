@@ -509,7 +509,7 @@ async function bindForecast2027(){
     const natalName=names[event.natal_planet]||event.natal_planet;
     const movingTheme=themes[event.transit_planet]||'değişim ve gelişim';
     const natalTheme=natalThemes[event.natal_planet]||'kişisel yaşamındaki ilgili konular';
-    const heading=movingName+' · '+natalName+' alanın';
+    const heading=movingName+' · '+natalName+' teması';
     const interpretation=movingName+' gezegeninin '+movingTheme+' teması, doğum haritandaki '+natalName+' ile bağlantı kuruyor. '+natalTheme+' konusunda bu temayı daha yakından fark edebilirsin. '+(aspectCopy[event.aspect]||'Bu dönemi ilgili konuları gözlemlemek ve ihtiyaçlarını anlamak için kullanabilirsin.');
     return '<article class="planet-reading"><b>'+escapeHtml(heading)+'</b><p>'+escapeHtml(interpretation)+'</p><small>'+new Date(event.date+'T12:00:00').toLocaleDateString('tr-TR')+' civarı · '+escapeHtml(movingName)+' '+escapeHtml(event.transit_sign)+' · '+escapeHtml(event.aspect)+' açısı · orb '+event.orb+'°'+(event.retrograde?' · Retro hareket':'')+'</small></article>';
    }).join(''):'<p class="form-note">Bu ay listelenen ana gezegen geçişlerinde belirlenen orb aralığında belirgin bir açı bulunmadı. Bu, hayatında hiçbir gelişme olmayacağı anlamına gelmez; yalnızca bu takvimde öne çıkan bir açı hesaplanmadı.</p>';
