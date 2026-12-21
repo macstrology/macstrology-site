@@ -16,7 +16,65 @@ const signForDate = date => {
   if((m===11&&d>=22)||(m===12&&d<=21))return 'Yay'; if((m===12&&d>=22)||(m===1&&d<=19))return 'Oğlak';
   if((m===1&&d>=20)||(m===2&&d<=18))return 'Kova'; return 'Balık';
 };
-function login(){openModal('MACstrology hesabın', `<p class="modal-lead">Kendi gökyüzü yolculuğuna kaldığın yerden devam et.</p><form id="loginForm" class="app-form"><label>E-posta<input type="email" placeholder="ornek@mail.com" required></label><label>Şifre<input type="password" placeholder="Şifren" minlength="6" required></label><button class="gold-btn" type="submit">Giriş yap</button></form><p class="form-note">Üyelik altyapısı henüz bağlanmadı. Bu ekran şu an arayüz önizlemesidir.</p>`); $('#loginForm').addEventListener('submit',e=>{e.preventDefault();notify('Giriş sistemi sunucu bağlantısı bekliyor.');});}
+const SUPABASE_URL='https://faywrszhoslawpihljzx.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_qCAT42yQFIvRaA-JjKEu6w_o4DqqHgk';
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let currentUser=null;
+supabaseClient.auth.getSession().then(({data})=>{currentUser=data.session?.user||null;updateLoginButton();});
+supabaseClient.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;updateLoginButton();});
+function updateLoginButton(){const button=$('#loginBtn');if(button)button.textContent=currentUser?'Hesabım':'Giriş Yap';}
+function login(){
+ if(currentUser){openAccount();return;}
+ openAuthForm('login');
+}
+function openAuthForm(mode='login'){
+ const signup=mode==='signup';
+ openModal(signup?'MACstrology’ye katıl':'Hesabına giriş yap',`<p class="modal-lead">${signup?'Gökyüzü yolculuğunu ve fal geçmişini hesabında sakla.':'Kaldığın yerden devam et.'}</p>
+ <form id="authForm" class="app-form">
+ ${signup?'<label>Adın<input name="displayName" autocomplete="name" maxlength="80" required></label>':''}
+ <label>E-posta<input name="email" type="email" autocomplete="email" placeholder="ornek@mail.com" required></label>
+ <label>Şifre<input name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" minlength="6" required></label>
+ <button class="gold-btn" id="authSubmit" type="submit">${signup?'Üye ol':'Giriş yap'}</button>
+ </form>
+ <p class="form-note" id="authMessage" aria-live="polite"></p>
+ <p class="form-note">${signup?'Zaten hesabın var mı?':'Henüz hesabın yok mu?'} <button type="button" class="text-link" id="authSwitch">${signup?'Giriş yap':'Üye ol'}</button></p>`);
+ $('#authSwitch').addEventListener('click',()=>openAuthForm(signup?'login':'signup'));
+ $('#authForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const form=new FormData(e.currentTarget),email=String(form.get('email')).trim(),password=String(form.get('password'));
+  const button=$('#authSubmit'),message=$('#authMessage');button.disabled=true;message.textContent='İşlemin yapılıyor…';
+  try{
+   if(signup){
+    const displayName=String(form.get('displayName')).trim();
+    const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:displayName},emailRedirectTo:window.location.origin}});
+    if(error)throw error;
+    if(data.session){notify('Hesabın oluşturuldu!');closeModal();}
+    else message.textContent='Kayıt isteğin alındı. E-posta adresine gelen doğrulama bağlantısına tıkla, ardından giriş yap.';
+   }else{
+    const {error}=await supabaseClient.auth.signInWithPassword({email,password});
+    if(error)throw error;
+    notify('Hoş geldin!');closeModal();
+   }
+  }catch(error){message.textContent=error.message||'İşlem tamamlanamadı.';}
+  finally{button.disabled=false;}
+ });
+}
+async function openAccount(){
+ const {data:{user}}=await supabaseClient.auth.getUser();
+ if(!user){currentUser=null;updateLoginButton();openAuthForm('login');return;}
+ const {data:readings,error}=await supabaseClient.from('coffee_readings').select('id,topic,interpretation,created_at').order('created_at',{ascending:false}).limit(30);
+ if(error){notify('Fal geçmişi alınamadı: '+error.message);return;}
+ const rows=readings||[];
+ const list=rows.length?rows.map(item=>'<article class="result-card"><small>'+new Date(item.created_at).toLocaleString('tr-TR')+' · '+escapeHtml(item.topic)+'</small><p>'+escapeHtml(item.interpretation)+'</p><button type="button" class="text-link" data-delete-reading="'+item.id+'">Bu falı sil</button></article>').join(''):'<p class="form-note">Henüz kayıtlı falın yok. İlk falını baktırdığında burada göreceksin.</p>';
+ openModal('Hesabım',`<p class="modal-lead">${escapeHtml(user.email||'MACstrology üyesi')}</p><h3>Fal geçmişim</h3><div>${list}</div><button class="gold-btn" id="signOutBtn" type="button">Çıkış yap</button>`);
+ $('#signOutBtn').addEventListener('click',async()=>{const {error}=await supabaseClient.auth.signOut();if(error){notify(error.message);return;}notify('Çıkış yaptın.');closeModal();});
+ modalBody.querySelectorAll('[data-delete-reading]').forEach(button=>button.addEventListener('click',async()=>{
+  const id=button.dataset.deleteReading;
+  const {error}=await supabaseClient.from('coffee_readings').delete().eq('id',id);
+  if(error){notify('Fal silinemedi: '+error.message);return;}
+  notify('Fal geçmişinden silindi.');openAccount();
+ }));
+}
 function birth(){openModal('Doğum haritanı oluştur', `<p class="modal-lead">Haritanın hesaplanabilmesi için doğum bilgilerini gir.</p><form id="birthForm" class="app-form"><label>Adın<input name="name" placeholder="Adın" required></label><label>Doğum tarihi<input name="date" type="date" required></label><label>Doğum saati<input name="time" type="time" required></label><label>Doğum yeri<input name="place" placeholder="Şehir, ülke" required></label><button class="gold-btn" type="submit">Bilgilerimi gönder ↗</button></form><p class="form-note">Yükselen, evler ve gezegen dereceleri için hassas astronomik hesaplama motoru ayrıca bağlanacak.</p>`); $('#birthForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget);const date=new Date(f.get('date')+'T12:00:00');openModal('Bilgilerin alındı',`<div class="result-orb">☾</div><p class="modal-lead">${escapeHtml(f.get('name'))}, doğum bilgilerini aldık.</p><div class="result-card"><span>Güneş burcu ön bilgisi</span><strong>${signForDate(date)}</strong><small>Bu yalnızca tarih aralığına göre belirlenen Güneş burcu ön bilgisidir. Tam doğum haritan henüz hesaplanmadı.</small></div><p class="form-note">Doğum bilgilerin bu prototipte sunucuya gönderilmez veya kaydedilmez.</p>`);});}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const modules={
@@ -141,6 +199,31 @@ function bindCoffeeReading(){
       const body=document.createElement('div');body.className='coffee-reading-text';body.textContent=payload.reading;
       const note=document.createElement('small');note.textContent=payload.notice||'';
       card.append(title,body,note);result.append(card);
+      if(currentUser){
+        try{
+          const {data:{user}}=await supabaseClient.auth.getUser();
+          if(user){
+            const {data:reading,error:readingError}=await supabaseClient.from('coffee_readings').insert({user_id:user.id,topic:String(new FormData(form).get('topic')||'Genel'),interpretation:payload.reading}).select('id').single();
+            if(readingError)throw readingError;
+            for(let index=0;index<files.length;index++){
+              const file=files[index],role=preview.querySelectorAll('[data-photo-role]')[index]?.value||'cup_inside';
+              const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+              const path=user.id+'/'+reading.id+'/'+index+'-'+Date.now()+'-'+safeName;
+              const {error:uploadError}=await supabaseClient.storage.from('coffee-photos').upload(path,file,{contentType:file.type,upsert:false});
+              if(uploadError)throw uploadError;
+              const {error:imageError}=await supabaseClient.from('coffee_images').insert({reading_id:reading.id,user_id:user.id,storage_path:path,photo_role:role});
+              if(imageError)throw imageError;
+            }
+            const saved=document.createElement('small');saved.className='form-note';saved.textContent='✦ Falın ve fotoğrafların hesabına kaydedildi.';result.append(saved);
+          }
+        }catch(saveError){
+          const warning=document.createElement('small');warning.className='form-note';warning.textContent='Fal yorumun hazır ancak hesabına kaydedilemedi: '+saveError.message;result.append(warning);
+        }
+      }else{
+        const prompt=document.createElement('p');prompt.className='form-note';prompt.textContent='Falını geçmişinde saklamak için hesabına giriş yap veya üye ol.';
+        const action=document.createElement('button');action.type='button';action.className='text-link';action.textContent='Giriş yap / Üye ol';action.addEventListener('click',()=>login());
+        result.append(prompt,action);
+      }
     }catch(error){
       result.innerHTML='';
       const card=document.createElement('div');card.className='result-card';
