@@ -91,6 +91,69 @@ const modules={
  mooncare:{title:'Ay Takvimi & Güzellik Ritüelleri',html:`<p class="modal-lead">Ayın evrelerine göre geleneksel güzellik ve bakım takvimini keşfet. Bir güne dokun, o günün ritüel önerilerini gör.</p><div class="mooncare-toolbar"><button type="button" id="moonPrev" aria-label="Önceki ay">‹</button><strong id="moonMonthLabel"></strong><button type="button" id="moonNext" aria-label="Sonraki ay">›</button></div><div class="mooncare-legend"><span>🌑 Yeni ay</span><span>🌓 İlk dördün</span><span>🌕 Dolunay</span><span>🌗 Son dördün</span></div><div id="mooncareCalendar" class="mooncare-calendar" aria-live="polite"></div><div id="mooncareDetail" class="mooncare-detail" aria-live="polite"></div><p class="form-note">Bu takvim ay evrelerini yaklaşık astronomik döngü hesabıyla gösterir. Bakım önerileri geleneksel astrolojik inanışlara dayanır; saçın uzamasını, boyanın tutmasını veya cilt sonucunu bilimsel olarak belirlediği kanıtlanmış değildir.</p>`},
  spirituel:{title:'Spiritüel yaşam',html:`<p class="modal-lead">Kendine ayıracağın küçük bir mola seç.</p><div class="choice-list"><button data-practice="nefes"><span>☾</span><b>3 dakikalık nefes molası</b><small>Ritmini yavaşlat, ana dön.</small></button><button data-practice="meditasyon"><span>✧</span><b>Günlük farkındalık</b><small>Bugün neye alan açmak istiyorsun?</small></button><button data-practice="gunluk"><span>✎</span><b>Ay günlüğü</b><small>Duygularını birkaç cümleyle yaz.</small></button></div><div id="practiceResult"></div>`}
 };
+const dailyAwarenessQuotes=[
+"Bugün kendine, başkalarına gösterdiğin şefkatin birazını da ayır.",
+"Her şeyi aynı anda çözmek zorunda değilsin; bir küçük adım da ilerlemedir.",
+"Dinlenmek vazgeçmek değil, yeniden güç toplamaktır.",
+"Kontrol edemediğin şeyleri bırakıp seçebildiğin adıma odaklan.",
+"Kendini başkalarının takvimiyle ölçme; kendi ritmine izin ver.",
+"Bugün mükemmel olmak yerine kendine karşı dürüst olmayı seç.",
+"Değişim bazen büyük kararlarla değil, küçük tekrarlarla başlar.",
+"Bir düşüncenin aklına gelmesi, onun gerçek olduğu anlamına gelmez.",
+"Bugün sınır koymak da kendine göstereceğin bir sevgi biçimi olabilir.",
+"İlerlemeni küçümseme; yavaşlık, durmak demek değildir.",
+"Her yeni gün, kendinle yeniden anlaşmak için küçük bir fırsattır.",
+"Şu an hissettiklerine yer aç; hiçbir duygu sonsuza kadar aynı kalmaz.",
+"Bugün kendine şu soruyu sor: Neye gerçekten ihtiyacım var?",
+"Bir şeyi ertelemek yerine, ona ayırabileceğin en küçük başlangıcı yap.",
+"Başkasının onayı olmadan da kendi değerini hatırlayabilirsin.",
+"Bugün zihnini yoran bir şeyi kâğıda dök ve biraz mesafe kazan.",
+"Her kapıyı açık tutmak zorunda değilsin; bazılarını kapatmak ferahlatır.",
+"Şükretmek, zorlandığın şeyleri inkâr etmek değil; iyi olanı da görebilmektir.",
+"Bugün kendin için seçtiğin küçük bir iyilik yeterli olabilir.",
+"Belirsizlikte acele karar vermek yerine biraz daha bilgi toplamayı seç."
+];
+function bindSpirituel(){
+ const result=$('#practiceResult');
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul'}).format(new Date());
+ const dayNumber=Math.floor(Date.parse(today+'T00:00:00Z')/86400000);
+ const quote=dailyAwarenessQuotes[((dayNumber%dailyAwarenessQuotes.length)+dailyAwarenessQuotes.length)%dailyAwarenessQuotes.length];
+ result.innerHTML='<section class="result-card"><span class="report-kicker">BUGÜNÜN FARKINDALIĞI · '+new Date(today+'T12:00:00').toLocaleDateString('tr-TR')+'</span><h3>Günün sözü</h3><p class="reading-full-text">“'+escapeHtml(quote)+'”</p><small>Her gün yeni bir düşünceyle kendine küçük bir alan aç.</small></section><section class="result-card"><h3>Ay günlüğüm</h3><p class="form-note">Bugün içinde neler oluyor? Düşüncelerini ve hislerini buraya yaz; kaydın hesabında saklansın.</p><form id="moonJournalForm" class="app-form"><label>Tarih<input type="date" name="entryDate" value="'+today+'" required></label><label>Bugünkü notum<textarea name="content" rows="5" maxlength="5000" placeholder="Bugün neler hissettim, neyi fark ettim, neye niyet ediyorum?" required></textarea></label><button class="gold-btn" id="moonJournalSave" type="submit">Günlüğüme kaydet ✦</button></form><div id="moonJournalStatus" aria-live="polite"></div><div id="moonJournalHistory"></div></section>';
+ $('.choice-list button').forEach(button=>button.addEventListener('click',()=>{
+  if(button.dataset.practice==='gunluk'){document.querySelector('#moonJournalForm textarea')?.focus();return;}
+  const breath=button.dataset.practice==='nefes';
+  result.insertAdjacentHTML('afterbegin','<div class="result-card"><strong>'+(breath?'3 dakikalık nefes molası':'Günlük farkındalık')+'</strong><p>'+(breath?'Rahat bir pozisyon al. Burnundan yavaşça nefes al, nazikçe ver. Bunu kendini zorlamadan birkaç tur sürdür.':'Bir an dur. Bedeninde, zihninde ve çevrende fark ettiğin üç şeyi yargılamadan gözlemle.')+'</p></div>');
+ }));
+ loadMoonJournal();
+ $('#moonJournalForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(!currentUser){$('#moonJournalStatus').textContent='Günlüğünü kaydetmek için önce hesabına giriş yap.';openAuthForm('login');return;}
+  const form=new FormData(event.currentTarget),content=String(form.get('content')).trim(),entryDate=String(form.get('entryDate'));
+  if(!content)return;
+  const button=$('#moonJournalSave'),status=$('#moonJournalStatus');button.disabled=true;status.textContent='Günlüğün kaydediliyor…';
+  try{
+   const {error}=await supabaseClient.from('moon_journal_entries').insert({user_id:currentUser.id,entry_date:entryDate,content});
+   if(error)throw error;
+   event.currentTarget.elements.content.value='';
+   status.textContent='Günlüğün hesabına kaydedildi. 🌙';
+   await loadMoonJournal();
+  }catch(error){status.textContent='Kayıt yapılamadı: '+(error.message||'Bir hata oluştu.');}
+  finally{button.disabled=false;}
+ });
+}
+async function loadMoonJournal(){
+ const history=$('#moonJournalHistory');if(!history)return;
+ if(!currentUser){history.innerHTML='<p class="form-note">Kayıtlı günlüklerini görmek için hesabına giriş yap.</p>';return;}
+ history.innerHTML='<p class="form-note">Kayıtların yükleniyor…</p>';
+ const {data,error}=await supabaseClient.from('moon_journal_entries').select('id,entry_date,content,created_at').eq('user_id',currentUser.id).order('entry_date',{ascending:false}).order('created_at',{ascending:false}).limit(50);
+ if(error){history.innerHTML='<p class="form-note">Günlük kayıtları alınamadı. Supabase günlük tablosu ve erişim politikaları kurulmuş olmalı.</p>';return;}
+ history.innerHTML='<h3>Geçmiş notlarım</h3>'+(data?.length?data.map(item=>'<article class="result-card"><small>'+new Date(item.entry_date+'T12:00:00').toLocaleDateString('tr-TR')+'</small><p class="reading-full-text">'+escapeHtml(item.content).replace(/\n/g,'<br>')+'</p><button class="text-link" type="button" data-delete-journal="'+item.id+'">Notu sil</button></article>').join(''):'<p class="form-note">Henüz kayıtlı bir notun yok.</p>');
+ history.querySelectorAll('[data-delete-journal]').forEach(button=>button.addEventListener('click',async()=>{
+  const {error}=await supabaseClient.from('moon_journal_entries').delete().eq('id',button.dataset.deleteJournal);
+  if(error){notify('Not silinemedi: '+error.message);return;}
+  await loadMoonJournal();
+ }));
+}
 function bindTarotCards(){
   const positions=['Geçmişten gelen tema','Şu anki tema','Olası yön'];
   const majors=[
@@ -446,7 +509,7 @@ if(key==='mooncare')bindMoonCareCalendar();
 if(key==='forecast2027')bindForecast2027();
 if(key==='yildizname')bindStarChart();
 
-if(key==='spirituel'){$$('.choice-list button').forEach(b=>b.addEventListener('click',()=>{$('#practiceResult').innerHTML=`<div class="result-card"><strong>${b.querySelector('b').textContent}</strong><p>${b.dataset.practice==='nefes'?'Burnundan yavaşça nefes al, kısa bir an bekle ve daha uzun sürede ver. Bunu rahat ettiğin tempoda birkaç kez tekrarla.':b.dataset.practice==='meditasyon'?'Gözlerini dinlendirebileceğin bir noktaya bırak. Şu an bedeninde ve zihninde neler olduğunu yargılamadan fark et.':'Bugün gökyüzüne bakınca aklına gelen üç kelimeyi ve hislerini not et.'}</p></div>`;}));}}
+if(key==='spirituel')bindSpirituel();
 function $$(s){return [...document.querySelectorAll(s)];}
 $('#loginBtn').addEventListener('click',login);
 $('#birthBtn').addEventListener('click',birth);
