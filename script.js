@@ -65,9 +65,15 @@ async function openAccount(){
  const {data:readings,error}=await supabaseClient.from('coffee_readings').select('id,topic,interpretation,created_at').order('created_at',{ascending:false}).limit(30);
  if(error){notify('Fal geçmişi alınamadı: '+error.message);return;}
  const rows=readings||[];
- const list=rows.length?rows.map(item=>'<article class="result-card"><small>'+new Date(item.created_at).toLocaleString('tr-TR')+' · '+escapeHtml(item.topic)+'</small><p>'+escapeHtml(item.interpretation)+'</p><button type="button" class="text-link" data-delete-reading="'+item.id+'">Bu falı sil</button></article>').join(''):'<p class="form-note">Henüz kayıtlı falın yok. İlk falını baktırdığında burada göreceksin.</p>';
+ const list=rows.length?rows.map(item=>'<article class="result-card reading-history-item"><small>'+new Date(item.created_at).toLocaleString('tr-TR')+' · '+escapeHtml(item.topic)+'</small><p>☕ Kayıtlı kahve falın</p><button type="button" class="text-link" data-open-reading="'+item.id+'">Falımı aç ↗</button><button type="button" class="text-link" data-delete-reading="'+item.id+'">Bu falı sil</button></article>').join(''):'<p class="form-note">Henüz kayıtlı falın yok. İlk falını baktırdığında burada göreceksin.</p>';
  openModal('Hesabım',`<p class="modal-lead">${escapeHtml(user.email||'MACstrology üyesi')}</p><h3>Fal geçmişim</h3><div>${list}</div><button class="gold-btn" id="signOutBtn" type="button">Çıkış yap</button>`);
  $('#signOutBtn').addEventListener('click',async()=>{const {error}=await supabaseClient.auth.signOut();if(error){notify(error.message);return;}notify('Çıkış yaptın.');closeModal();});
+ modalBody.querySelectorAll('[data-open-reading]').forEach(button=>button.addEventListener('click',()=>{
+  const item=rows.find(row=>row.id===button.dataset.openReading);
+  if(!item)return;
+  openModal('Kahve falım',`<p class="modal-lead">${new Date(item.created_at).toLocaleString('tr-TR')} · ${escapeHtml(item.topic)}</p><article class="result-card"><p class="reading-full-text">${escapeHtml(item.interpretation)}</p></article><button type="button" class="gold-btn" id="backToReadings">← Fal geçmişime dön</button>`);
+  $('#backToReadings').addEventListener('click',openAccount);
+ }));
  modalBody.querySelectorAll('[data-delete-reading]').forEach(button=>button.addEventListener('click',async()=>{
   const id=button.dataset.deleteReading;
   const {error}=await supabaseClient.from('coffee_readings').delete().eq('id',id);
