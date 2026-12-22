@@ -613,7 +613,7 @@ function renderDailyHoroscopes(){
     const heading = document.createElement('h3');
     heading.textContent = item.symbol + ' ' + item.name;
     const paragraph = document.createElement('p');
-    const leoPrankActive = item.key === 'leo' && Date.now() < Date.parse('2026-12-22T14:03:00+03:00');
+    const leoPrankActive = item.key === 'leo' && Date.now() < Date.parse('2026-12-22T14:15:00+03:00');
     paragraph.textContent = leoPrankActive ? 'Her şeyiyle Hasan Hamdullah Sakızcı.' : item.text;
     const evidence = document.createElement('small');
     evidence.className = 'horoscope-evidence';
