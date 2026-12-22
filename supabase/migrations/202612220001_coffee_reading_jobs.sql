@@ -53,6 +53,7 @@ as $$
     select id
     from public.coffee_reading_jobs
     where status = 'queued'
+       or (status = 'processing' and started_at < now() - interval '10 minutes')
     order by created_at
     for update skip locked
     limit 1
