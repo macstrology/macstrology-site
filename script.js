@@ -220,71 +220,7 @@ function bindTarotCards(){
   });
 }
 
-const COFFEE_API='https://macstrology-site.onrender.com/api/coffee';
-const COFFEE_JOB_STORE='macstrology_coffee_jobs_v1';
-const COFFEE_RESULT_STORE='macstrology_guest_coffee_result_v1';
-let coffeePollTimer=null;
-function readCoffeeJobs(){
-  try{return JSON.parse(localStorage.getItem(COFFEE_JOB_STORE)||'[]');}catch(_){return [];}
-}
-function writeCoffeeJobs(jobs){localStorage.setItem(COFFEE_JOB_STORE,JSON.stringify(jobs.slice(-20)));}
-async function checkCoffeeJobs(){
-  const jobs=readCoffeeJobs();
-  if(!jobs.length)return;
-  const remaining=[];
-  for(const job of jobs){
-    try{
-      const headers={};
-      if(job.accessToken){
-        const {data:{session}}=await supabaseClient.auth.getSession();
-        if(session?.access_token)job.accessToken=session.access_token;
-      }
-      if(job.token)headers['X-Guest-Token']=job.token;
-      if(job.accessToken)headers.Authorization='Bearer '+job.accessToken;
-      const response=await fetch(COFFEE_API+'/jobs/'+encodeURIComponent(job.id)+(job.token?'?token='+encodeURIComponent(job.token):''),{headers});
-      if(!response.ok){if(response.status===404||response.status===403){continue;}remaining.push(job);continue;}
-      const data=await response.json();
-      if(data.status==='completed'){
-        if(!job.accessToken)localStorage.setItem(COFFEE_RESULT_STORE,JSON.stringify({topic:data.topic,reading:data.reading,notice:data.notice,completed_at:data.completed_at}));
-        notify('☕ Kahve falın hazır! '+(currentUser?'Fal geçmişine kaydedildi.':'Kahve falı bölümünden sonucunu açabilirsin.'));
-        if($('#coffeeResult')&&modal.open){
-          const target=$('#coffeeResult');target.innerHTML='';
-          const card=document.createElement('div');card.className='result-card coffee-reading';
-          const title=document.createElement('strong');title.textContent='Fincanının yorumu';
-          const body=document.createElement('div');body.className='coffee-reading-text';body.textContent=data.reading||'';
-          const note=document.createElement('small');note.textContent=data.notice||'';
-          card.append(title,body,note);target.append(card);
-        }
-      }else if(data.status==='failed'){
-        notify('Kahve falın oluşturulamadı: '+(data.error_message||'Lütfen yeniden dene.'));
-      }else remaining.push(job);
-    }catch(_){remaining.push(job);}
-  }
-  writeCoffeeJobs(remaining);
-}
-function startCoffeeJobPolling(){
-  if(coffeePollTimer)return;
-  checkCoffeeJobs();
-  coffeePollTimer=setInterval(checkCoffeeJobs,5000);
-}
-startCoffeeJobPolling();
-
 function bindCoffeeReading(){
-  const savedGuestResult=localStorage.getItem(COFFEE_RESULT_STORE);
-  if(savedGuestResult){
-    try{
-      const saved=JSON.parse(savedGuestResult);
-      const target=$('#coffeeResult');
-      const card=document.createElement('div');card.className='result-card coffee-reading';
-      const title=document.createElement('strong');title.textContent='Fincanının yorumu';
-      const body=document.createElement('div');body.className='coffee-reading-text';body.textContent=saved.reading||'';
-      const note=document.createElement('small');note.textContent=saved.notice||'';
-      card.append(title,body,note);target.append(card);
-      const clear=document.createElement('button');clear.type='button';clear.className='text-link';clear.textContent='Bu sonucu temizle';
-      clear.addEventListener('click',()=>{localStorage.removeItem(COFFEE_RESULT_STORE);target.innerHTML='';});
-      target.append(clear);
-    }catch(_){localStorage.removeItem(COFFEE_RESULT_STORE);}
-  }
   const form=$('#coffeeForm');
   const fileInput=$('#coffeeImage');
   const preview=$('#coffeePreview');
@@ -312,40 +248,61 @@ function bindCoffeeReading(){
     if(!files.length){notify('Önce en az bir fincan fotoğrafı seç.');return;}
     if(files.length>3){notify('En fazla 3 fotoğraf seçebilirsin.');return;}
     const button=$('#coffeeSubmit');
-    button.disabled=true;button.textContent='Falın sıraya alınıyor…';
+    const result=$('#coffeeResult');
+    button.disabled=true;button.textContent='Fincanın inceleniyor…';
+    result.innerHTML='<div class="result-card"><strong>Fincanındaki izler inceleniyor</strong><p>'+files.length+' fotoğraf birlikte analiz ediliyor; biraz sürebilir.</p></div>';
     const data=new FormData();
     files.forEach((file,index)=>{
       data.append('images',file);
       const role=preview.querySelectorAll('[data-photo-role]')[index];
       data.append('image_roles',role?.value||'cup_inside');
     });
-    const topic=String(new FormData(form).get('topic')||'Genel');
-    data.append('topic',topic);
+    data.append('topic',String(new FormData(form).get('topic')||'Genel'));
     try{
-      const {data:{session}}=await supabaseClient.auth.getSession();
-      const headers={};
-      if(session?.access_token)headers.Authorization='Bearer '+session.access_token;
-      const response=await fetch(COFFEE_API+'/jobs',{method:'POST',headers,body:data});
+      const response=await fetch('https://macstrology-site.onrender.com/api/coffee/reading',{method:'POST',body:data});
       const payload=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(payload.detail||'Fal sıraya alınamadı.');
-      const jobs=readCoffeeJobs();
-      jobs.push({id:payload.job_id,token:payload.guest_token||null,accessToken:session?.access_token||null,topic});
-      writeCoffeeJobs(jobs);
-      resultMessage();
-      closeModal();
-      notify('☕ Falın sıraya alındı. Sen MACstrology’de gezinmeye devam edebilirsin; hazır olunca haber vereceğiz.');
-      startCoffeeJobPolling();
+      if(!response.ok)throw new Error(payload.detail||'Fal yorumu şu anda oluşturulamadı.');
+      result.innerHTML='';
+      const card=document.createElement('div');card.className='result-card coffee-reading';
+      const title=document.createElement('strong');title.textContent='Fincanının yorumu';
+      const body=document.createElement('div');body.className='coffee-reading-text';body.textContent=payload.reading;
+      const note=document.createElement('small');note.textContent=payload.notice||'';
+      card.append(title,body,note);result.append(card);
+      if(currentUser){
+        try{
+          const {data:{user}}=await supabaseClient.auth.getUser();
+          if(user){
+            const {data:reading,error:readingError}=await supabaseClient.from('coffee_readings').insert({user_id:user.id,topic:String(new FormData(form).get('topic')||'Genel'),interpretation:payload.reading}).select('id').single();
+            if(readingError)throw readingError;
+            for(let index=0;index<files.length;index++){
+              const file=files[index],role=preview.querySelectorAll('[data-photo-role]')[index]?.value||'cup_inside';
+              const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+              const path=user.id+'/'+reading.id+'/'+index+'-'+Date.now()+'-'+safeName;
+              const {error:uploadError}=await supabaseClient.storage.from('coffee-photos').upload(path,file,{contentType:file.type,upsert:false});
+              if(uploadError)throw uploadError;
+              const {error:imageError}=await supabaseClient.from('coffee_images').insert({reading_id:reading.id,user_id:user.id,storage_path:path,photo_role:role});
+              if(imageError)throw imageError;
+            }
+            const saved=document.createElement('small');saved.className='form-note';saved.textContent='✦ Falın ve fotoğrafların hesabına kaydedildi.';result.append(saved);
+          }
+        }catch(saveError){
+          const warning=document.createElement('small');warning.className='form-note';warning.textContent='Fal yorumun hazır ancak hesabına kaydedilemedi: '+saveError.message;result.append(warning);
+        }
+      }else{
+        const prompt=document.createElement('p');prompt.className='form-note';prompt.textContent='Falını geçmişinde saklamak için hesabına giriş yap veya üye ol.';
+        const action=document.createElement('button');action.type='button';action.className='text-link';action.textContent='Giriş yap / Üye ol';action.addEventListener('click',()=>login());
+        result.append(prompt,action);
+      }
     }catch(error){
-      notify(error.message||'Fal sıraya alınamadı.');
+      result.innerHTML='';
+      const card=document.createElement('div');card.className='result-card';
+      const title=document.createElement('strong');title.textContent='Yorum alınamadı';
+      const message=document.createElement('p');message.textContent=error.message;
+      card.append(title,message);result.append(card);
     }finally{
       button.disabled=false;button.textContent='Fincanımı yorumla ☾';
     }
   });
-}
-function resultMessage(){
-  const target=$('#coffeeResult');
-  if(!target)return;
-  target.innerHTML='<div class="result-card"><strong>☕ Falın arka planda hazırlanıyor</strong><p>Başka sayfalara geçebilirsin. Sonuç hazır olduğunda sana haber vereceğiz.</p></div>';
 }
 async function loadSavedBirthDetails(form){
  if(!currentUser)return;
