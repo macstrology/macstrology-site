@@ -8,10 +8,11 @@ from __future__ import annotations
 from datetime import datetime, timezone, timedelta
 import base64
 import os
+import re
 import asyncio
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import swisseph3 as swe
@@ -626,7 +627,7 @@ async def _supabase_user(access_token: str) -> dict[str, Any]:
     async with httpx.AsyncClient(timeout=15.0) as client:
         response = await client.get(
             f"{SUPABASE_URL}/auth/v1/user",
-            headers={"apikey": os.getenv("SUPABASE_ANON_KEY", ""), "Authorization": f"Bearer {access_token}"},
+            headers={"apikey": SUPABASE_SERVICE_ROLE_KEY, "Authorization": f"Bearer {access_token}"},
         )
     if response.status_code >= 400:
         raise HTTPException(status_code=401, detail="Oturum doğrulanamadı. Lütfen yeniden giriş yap.")
