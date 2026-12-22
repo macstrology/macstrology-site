@@ -222,6 +222,7 @@ function bindTarotCards(){
 
 const COFFEE_API='https://macstrology-site.onrender.com/api/coffee';
 const COFFEE_JOB_STORE='macstrology_coffee_jobs_v1';
+const COFFEE_RESULT_STORE='macstrology_guest_coffee_result_v1';
 let coffeePollTimer=null;
 function readCoffeeJobs(){
   try{return JSON.parse(localStorage.getItem(COFFEE_JOB_STORE)||'[]');}catch(_){return [];}
@@ -244,7 +245,8 @@ async function checkCoffeeJobs(){
       if(!response.ok){if(response.status===404||response.status===403){continue;}remaining.push(job);continue;}
       const data=await response.json();
       if(data.status==='completed'){
-        notify('☕ Kahve falın hazır! '+(currentUser?'Fal geçmişine kaydedildi.':'Sonucunu açmak için kahve falına dön.'));
+        if(!job.accessToken)localStorage.setItem(COFFEE_RESULT_STORE,JSON.stringify({topic:data.topic,reading:data.reading,notice:data.notice,completed_at:data.completed_at}));
+        notify('☕ Kahve falın hazır! '+(currentUser?'Fal geçmişine kaydedildi.':'Kahve falı bölümünden sonucunu açabilirsin.'));
         if($('#coffeeResult')&&modal.open){
           const target=$('#coffeeResult');target.innerHTML='';
           const card=document.createElement('div');card.className='result-card coffee-reading';
@@ -268,6 +270,21 @@ function startCoffeeJobPolling(){
 startCoffeeJobPolling();
 
 function bindCoffeeReading(){
+  const savedGuestResult=localStorage.getItem(COFFEE_RESULT_STORE);
+  if(savedGuestResult){
+    try{
+      const saved=JSON.parse(savedGuestResult);
+      const target=$('#coffeeResult');
+      const card=document.createElement('div');card.className='result-card coffee-reading';
+      const title=document.createElement('strong');title.textContent='Fincanının yorumu';
+      const body=document.createElement('div');body.className='coffee-reading-text';body.textContent=saved.reading||'';
+      const note=document.createElement('small');note.textContent=saved.notice||'';
+      card.append(title,body,note);target.append(card);
+      const clear=document.createElement('button');clear.type='button';clear.className='text-link';clear.textContent='Bu sonucu temizle';
+      clear.addEventListener('click',()=>{localStorage.removeItem(COFFEE_RESULT_STORE);target.innerHTML='';});
+      target.append(clear);
+    }catch(_){localStorage.removeItem(COFFEE_RESULT_STORE);}
+  }
   const form=$('#coffeeForm');
   const fileInput=$('#coffeeImage');
   const preview=$('#coffeePreview');
