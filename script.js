@@ -363,16 +363,16 @@ function bindStarChart(){
     'Koç':'öncü, doğrudan ve cesur bir yaklaşım','Boğa':'istikrar, güven ve somut sonuç arayışı','İkizler':'merak, iletişim ve zihinsel hareketlilik','Yengeç':'aidiyet, koruma ve duygusal güven ihtiyacı','Aslan':'yaratıcılık, cömertlik ve görünür olma arzusu','Başak':'analiz, fayda üretme ve düzen kurma becerisi','Terazi':'denge, adalet ve karşılıklı uyum arayışı','Akrep':'derinlik, sezgisel araştırma ve dönüşüm kapasitesi','Yay':'keşif, öğrenme ve ufku genişletme isteği','Oğlak':'hedef, sorumluluk ve uzun vadeli yapı kurma yaklaşımı','Kova':'özgünlük, bağımsız düşünce ve toplumsal bakış','Balık':'hayal gücü, empati ve güçlü sezgisel hassasiyet'
    };
    const planetText={
-    Sun:'Kimlik duygunu, yaşam enerjini ve kendini ortaya koyduğun alanı anlatır.',
-    Moon:'Duygusal ihtiyaçlarını, iç güvenlik hissini ve kendiliğinden verdiğin tepkileri simgeler.',
-    Mercury:'Düşünme, öğrenme, konuşma ve bilgiyi düzenleme biçiminle ilişkilendirilir.',
-    Venus:'Sevgi dilini, ilişkilerde önem verdiğin değerleri, estetik zevkini ve uzlaşma biçimini temsil eder.',
-    Mars:'İnisiyatif alma, mücadele etme, arzu ve öfkeyi ifade etme tarzını simgeler.',
-    Jupiter:'Büyüme, anlam arayışı, fırsatlara yaklaşım ve inançlarını genişletme biçiminle ilişkilendirilir.',
-    Saturn:'Sorumlulukları, sınırları, sabır gerektiren alanları ve kalıcı yapı kurma çabanı anlatır.',
-    Uranus:'Özgürleşme, yenilik ve alışılmışın dışına çıkma ihtiyacını simgeler.',
-    Neptune:'Hayal gücü, idealler, empati ve belirsizlikleri ayırt etme ihtiyacını temsil eder.',
-    Pluto:'Derin değişim, güç dengeleri ve psikolojik dönüşüm temalarıyla ilişkilendirilir.'
+    Sun:'Seni neyin motive ettiğini, kendini nasıl ifade ettiğini ve hayatta parlamak istediğin alanları anlatır.',
+    Moon:'Nelerden etkilendiğini, nasıl sevgi ve güven aradığını, zor zamanlarda neye ihtiyaç duyduğunu anlatır.',
+    Mercury:'Nasıl düşündüğünü, konuştuğunu, öğrendiğini ve kendini kelimelerle nasıl anlattığını gösterir.',
+    Venus:'Sevgi gösterme biçimini, ilişkide neler beklediğini, nelerden hoşlandığını ve seni neyin mutlu ettiğini anlatır.',
+    Mars:'Bir şeyi istediğinde nasıl harekete geçtiğini, cesaretini, mücadele etme ve öfkeni gösterme biçimini anlatır.',
+    Jupiter:'Kendini hangi konularda geliştirebileceğini, fırsatlara nasıl yaklaştığını ve seni heyecanlandıran hedefleri anlatır.',
+    Saturn:'Hangi konularda daha fazla sabır ve emek göstermen gerektiğini, sorumluluklarını ve zamanla güçlendirebileceğin yönlerini anlatır.',
+    Uranus:'Hayatında özgür olmak istediğin, farklılaşmayı ve kendi yolunu çizmeyi önemsediğin alanları anlatır.',
+    Neptune:'Hayallerini, sezgilerini, hassasiyetini ve bazen gerçeklerle beklentilerini ayırmanın zorlaşabileceği alanları anlatır.',
+    Pluto:'Hayatında köklü değişimler yaşayabileceğin, güçlenmeyi ve eski alışkanlıklarını dönüştürmeyi öğrenebileceğin alanları anlatır.'
    };
    const houseText=['kimlik, beden dili ve hayata başlangıç yaklaşımı','maddi kaynaklar, özdeğer ve güvenlik','iletişim, öğrenme, yakın çevre ve kısa yolculuklar','aile, kökler, ev ve içsel güven','yaratıcılık, romantizm, keyif ve kendini ifade','iş düzeni, alışkanlıklar, hizmet ve günlük bakım','ikili ilişkiler, ortaklıklar ve açık karşılaşmalar','paylaşılan kaynaklar, mahremiyet ve dönüşüm','eğitim, uzaklar, inançlar ve dünya görüşü','kariyer, toplumsal rol ve uzun vadeli hedefler','arkadaşlıklar, ekipler ve gelecek planları','dinlenme, içe dönüş ve perde arkasındaki süreçler'];
    const cusps=(payload.houses||[]).map(h=>Number(h.longitude));
@@ -384,31 +384,31 @@ function bindStarChart(){
    for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){const gap=Math.abs(((Number(rows[i].p.longitude)-Number(rows[j].p.longitude)+540)%360)-180);for(const asp of aspectDefs){const orb=Math.abs(gap-asp.angle);if(orb<=asp.orb){aspects.push({a:rows[i],b:rows[j],name:asp.name,orb});break;}}}
    const card=document.createElement('div');card.className='result-card natal-report';
    const add=(tag,cls,txt,parent=card)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=txt;parent.append(el);return el;};
-   add('div','report-kicker','MACSTROLOGY · KİŞİSEL DOĞUM HARİTASI');
+   add('div','report-kicker','MACSTROLOGY · KİŞİSEL YILDIZNAMEN');
    add('p','form-note','Doğum bilgilerin hesabına kaydedildi; sonraki ziyaretinde otomatik yüklenecek.');
    add('h2','report-title',name+' için yıldızname');
-   add('p','report-intro','Doğum anı: '+localDate.toLocaleString('tr-TR')+' · Tropikal zodyak · Placidus ev sistemi · Swiss Ephemeris 3');
+   add('p','report-intro','Doğduğun ana ait gökyüzü haritan. Aşağıda bunun senin hayatındaki sembolik karşılıklarını bulabilirsin.');
    const summary=document.createElement('div');summary.className='report-summary';
    add('div','summary-item','☉  Güneş · '+(planets.Sun?.sign||'—'),summary);
    add('div','summary-item','☾  Ay · '+(planets.Moon?.sign||'—'),summary);
    add('div','summary-item','↗  Yükselen · '+payload.ascendant.sign,summary);
    card.append(summary);
-   add('h3','report-section-title','Haritanın ana üçlüsü');
-   add('p','report-copy','Güneş burcun '+(planets.Sun?.sign||'bilinmiyor')+'; astrolojik yorumda kimlik ve yaşam enerjisiyle ilişkilendirilir. Ay burcun '+(planets.Moon?.sign||'bilinmiyor')+'; duygusal ihtiyaçlar ve iç dünyayı simgeler. Yükselenin '+payload.ascendant.sign+'; hayata ilk yaklaşımını ve dışarıya yansıyan tavrını anlatan sembolik göstergedir.');
-   add('h3','report-section-title','Gezegen yerleşimlerin');
+   add('h3','report-section-title','Seni anlatan üç temel gösterge');
+   add('p','report-copy','Güneş burcun '+(planets.Sun?.sign||'bilinmiyor')+'; kendini nasıl ortaya koyduğunu ve hayatta nelerin seni motive ettiğini anlatır. Ay burcun '+(planets.Moon?.sign||'bilinmiyor')+'; neler hissettiğini, ne zaman güvende ve huzurlu hissettiğini gösteren sembolik bir işarettir. Yükselenin '+payload.ascendant.sign+'; yeni insanlarla tanışırken nasıl bir izlenim bıraktığını ve hayata nasıl yaklaştığını anlatır.');
+   add('h3','report-section-title','Hayatının farklı yönleri');
    rows.forEach(({key,label,p,house})=>{const box=document.createElement('article');box.className='planet-reading';add('div','planet-heading',label+' · '+p.sign+' '+p.degree+'°'+p.minute+'′'+(p.retrograde?' · Retro':'') ,box);add('p','planet-description',planetText[key]+' '+label+' '+p.sign+' burcunda olduğu için '+(signText[p.sign]||'kendine özgü temalar')+' vurgulanır.'+(house?' Haritanda '+house+'. evde; bu ev '+houseText[house-1]+' konularını öne çıkarır.':''),box);card.append(box);});
-   add('h3','report-section-title','Yükselen ve yaşam alanları');
-   add('p','report-copy','Yükselen '+payload.ascendant.sign+' '+payload.ascendant.degree+'°'+payload.ascendant.minute+'′ konumunda. Haritanın birinci evi bu noktadan başlar. Tepe noktası (MC) '+payload.midheaven.sign+' '+payload.midheaven.degree+'°'+payload.midheaven.minute+'′; geleneksel yorumda yönelim, mesleki hedefler ve toplum önündeki rol ile ilişkilendirilir.');
+   add('h3','report-section-title','Hayatında hangi konular öne çıkıyor?');
+   add('p','report-copy','Yükselenin '+payload.ascendant.sign+'. Bu gösterge, hayata yaklaşımın ve ilk izleniminle ilgilidir. Haritandaki tepe noktası '+payload.midheaven.sign+' burcunda; geleneksel yorumda hedeflerin, meslek hayatın ve toplum içinde üstlendiğin rolle ilişkilendirilir.');
    const houseGrid=document.createElement('div');houseGrid.className='house-grid';
-   (payload.houses||[]).forEach(h=>add('div','house-item',h.house+'. EV  ·  '+h.sign+' '+h.degree+'°'+h.minute+'′',houseGrid));card.append(houseGrid);
-   add('h3','report-section-title','Gezegenler arasındaki açılar');
-   if(aspects.length){aspects.sort((a,b)=>a.orb-b.orb).slice(0,10).forEach(a=>add('p','aspect-row',a.a.label+' – '+a.b.label+' · '+a.name+' · orb '+a.orb.toFixed(1)+'°'));}else add('p','report-copy','Seçilen temel açılar için dar orb aralığında belirgin bir açı bulunmadı.');
-   add('h3','report-section-title',topic+' odağı');
+   (payload.houses||[]).forEach(h=>add('div','house-item',h.house+'. yaşam alanı · '+h.sign+' · '+houseText[h.house-1],houseGrid));card.append(houseGrid);
+   add('h3','report-section-title','Gezegenlerin birbirleriyle ilişkisi');
+   if(aspects.length){const aspectMeaning={Kavuşum:'Bu iki gezegenin temsil ettiği konular birlikte ve güçlü biçimde çalışabilir.',Altmışlık:'Bu iki gezegenin konuları arasında destekleyici fırsatlar bulunabilir.',Kare:'Bu iki gezegenin konuları arasında zaman zaman gerilim veya çözmen gereken ikilemler olabilir.',Üçgen:'Bu iki gezegenin konuları birbirini daha rahat destekleyebilir.',Karşıt:'Bu iki gezegenin konuları arasında denge kurman gereken karşıtlıklar olabilir.'};aspects.sort((a,b)=>a.orb-b.orb).slice(0,10).forEach(a=>add('p','aspect-row',a.a.label+' ve '+a.b.label+': '+aspectMeaning[a.name]));}else add('p','report-copy','Haritanda burada yorumlayabileceğimiz belirgin bir gezegen ilişkisi bulunmadı.');
+   add('h3','report-section-title','Merak ettiğin konu: '+topic);
    const topicPlanets={'Genel yaşam':['Sun','Moon','Asc'],'Aşk ve ilişkiler':['Venus','Moon','Mars'],'İş ve kariyer':['Sun','Saturn','Jupiter'],'Para ve kaynaklar':['Venus','Jupiter','Saturn'],'Kişisel gelişim':['Moon','Mercury','Jupiter']};
    const chosen=(topicPlanets[topic]||topicPlanets['Genel yaşam']).filter(k=>k==='Asc'||planets[k]);
    const focusCopy=chosen.map(k=>{if(k==='Asc')return 'Yükselen '+payload.ascendant.sign+' ile '+(signText[payload.ascendant.sign]||'kişisel ifade')+' teması ilk yaklaşımını renklendirir.';const p=planets[k];return labels[k]+' '+p.sign+' yerleşimi, '+planetText[k].toLocaleLowerCase('tr-TR')+' '+(signText[p.sign]||'kendine özgü')+' sembolizmi üzerinden ele alınır.';}).join(' ');
    add('p','report-copy',focusCopy);
-   add('div','report-note','Bu rapor doğum anına ait astronomik konumları hesaplar. Astrolojik anlamlar geleneksel sembolik yorumdur; bilimsel kişilik ölçümü veya kesin gelecek tahmini değildir. Doğum saati ve yerinin doğruluğu özellikle yükselen ve evleri etkiler.');
+   add('div','report-note','Bu yıldızname, doğduğun andaki gökyüzünün geleneksel astrolojik yorumuna dayanır. Kendini tanımak ve üzerine düşünmek için bir rehber gibi okuyabilirsin; bilimsel kişilik testi veya kesin gelecek tahmini değildir. Doğum saatin ve yerin özellikle yükselenini ve yaşam alanlarını etkiler.');
    result.replaceChildren(card);
   }catch(error){const card=document.createElement('div');card.className='result-card';const h=document.createElement('strong');h.textContent='Hesaplama tamamlanamadı';const p=document.createElement('p');p.textContent=error.message;card.append(h,p);result.replaceChildren(card);}
   finally{button.disabled=false;button.textContent='Doğum haritamı hesapla ✦';}
