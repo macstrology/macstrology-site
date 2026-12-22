@@ -234,6 +234,10 @@ async function checkCoffeeJobs(){
   for(const job of jobs){
     try{
       const headers={};
+      if(job.accessToken){
+        const {data:{session}}=await supabaseClient.auth.getSession();
+        if(session?.access_token)job.accessToken=session.access_token;
+      }
       if(job.token)headers['X-Guest-Token']=job.token;
       if(job.accessToken)headers.Authorization='Bearer '+job.accessToken;
       const response=await fetch(COFFEE_API+'/jobs/'+encodeURIComponent(job.id)+(job.token?'?token='+encodeURIComponent(job.token):''),{headers});
