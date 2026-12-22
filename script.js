@@ -541,12 +541,17 @@ async function bindForecast2027(){
    const reasons=(data.reasons||[]).map(event=>{
     const transitName=names[event.transit_planet]||event.transit_planet;
     const natalName=names[event.natal_planet]||event.natal_planet;
-    return '<li><b>'+escapeHtml(transitName)+' – '+escapeHtml(natalName)+'</b>: '+escapeHtml(event.aspect)+' açısı. '+escapeHtml(transitName)+' doğum haritanda '+event.transit_house+'. evde; '+escapeHtml(natalName)+' '+event.natal_house+'. evinde.</li>';
+    return '<li><b>'+escapeHtml(transitName)+' – '+escapeHtml(natalName)+'</b>: '+escapeHtml(event.aspect)+' açısı. '+escapeHtml(transitName)+' geçişi doğum haritanda '+event.transit_house+'. evi ( '+escapeHtml(event.transit_house_theme||'ilgili yaşam alanı')+' ) üzerinde etkili. Doğum haritandaki '+escapeHtml(natalName)+' ise '+event.natal_house+'. evinde; '+escapeHtml(event.natal_planet_theme||'kişisel temaların')+' konularını '+escapeHtml(event.natal_house_theme||'bu yaşam alanında')+' ile birleştiriyor.</li>';
    }).join('');
    const reasonBlock=reasons?'<div class="forecast-reasons"><b>Bu ay neden öne çıkıyor?</b><ul>'+reasons+'</ul></div>':'';
    return '<article class="result-card"><small>'+item.icon+' '+item.title+'</small><h3>'+escapeHtml(month)+'</h3><p>'+escapeHtml(detail)+'</p>'+reasonBlock+'</article>';
   }).join('');
-  const highlightSection='<section class="result-card"><h3>2027 yılının öne çıkan dönemleri</h3><p class="report-intro">Bu başlıklar doğum haritandaki gezegenlerle 2027 transitlerinin sembolik eşleşmelerinden hesaplandı. Kesin olay veya başarı garantisi değildir.</p><div class="forecast-highlights">'+highlightCards+'</div></section>';
+  const placementCards=(payload.natal_placements||[]).map(placement=>{
+   const planetName=names[placement.planet]||placement.planet;
+   return '<article class="planet-reading"><b>'+escapeHtml(planetName)+' '+placement.house+'. evinde</b><p>'+escapeHtml(planetName)+' doğum haritanda '+placement.house+'. evde yer alıyor. '+escapeHtml(placement.planet_theme)+' temalarını; '+escapeHtml(placement.house_theme)+' alanında deneyimleme biçiminle ilişkilendirir.</p></article>';
+  }).join('');
+  const placementSection=placementCards?'<section class="result-card"><h3>Doğum haritandaki gezegen yerleşimleri</h3><p class="report-intro">Bir gezegenin bulunduğu ev, o gezegenin temsil ettiği temaların hayatının hangi alanında daha görünür olabileceğini anlatır.</p>'+placementCards+'</section>':'';
+  const highlightSection='<section class="result-card"><h3>2027 yılının öne çıkan dönemleri</h3><p class="report-intro">Bu başlıklar doğum haritandaki gezegenlerle 2027 transitlerinin sembolik eşleşmelerinden hesaplandı. Kesin olay veya başarı garantisi değildir.</p><div class="forecast-highlights">'+highlightCards+'</div></section>'+placementSection;
   const monthCards=(payload.months||[]).map(month=>{
    const events=month.events||[];
    const body=events.length?events.map(event=>{
