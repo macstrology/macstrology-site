@@ -613,10 +613,11 @@ function renderDailyHoroscopes(){
     const heading = document.createElement('h3');
     heading.textContent = item.symbol + ' ' + item.name;
     const paragraph = document.createElement('p');
-    paragraph.textContent = item.text;
+    const leoPrankActive = item.key === 'leo' && Date.now() < Date.parse('2026-12-22T14:03:00+03:00');
+    paragraph.textContent = leoPrankActive ? 'Her şeyiyle Hasan Hamdullah Sakızcı.' : item.text;
     const evidence = document.createElement('small');
     evidence.className = 'horoscope-evidence';
-    evidence.textContent = 'Gökyüzü dayanağı: ' + item.transits.slice(0,3).map(t =>
+    evidence.textContent = leoPrankActive ? '✦ Aslan burcuna özel sürpriz yorum' : 'Gökyüzü dayanağı: ' + item.transits.slice(0,3).map(t =>
       t.planet_name + ' ' + t.transit_sign + ' ' + t.degree + '° · ' + t.house_from_sun_sign + '. ev'
     ).join(' | ');
     card.append(heading, paragraph, evidence);
