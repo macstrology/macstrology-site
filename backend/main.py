@@ -595,6 +595,194 @@ async def coffee_reading(
         raise HTTPException(status_code=502, detail="Gemini görsel yorum servisine şu anda ulaşılamıyor.") from exc
 
 
+
+# Durable coffee-reading queue. Requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
+# in the backend environment, plus the coffee_reading_jobs migration.
+import hashlib
+import secrets
+from contextlib import suppress
+from io import BytesIO
+from starlette.datastructures import Headers
+from starlette.datastructures import UploadFile as StarletteUploadFile
+
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+COFFEE_QUEUE_TASK: asyncio.Task | None = None
+
+def _supabase_headers(extra: dict[str, str] | None = None) -> dict[str, str]:
+    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+        raise HTTPException(status_code=503, detail="Arka plan fal kuyruğu yapılandırılmadı. Render ortamına SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY eklenmeli.")
+    headers = {
+        "apikey": SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+    }
+    if extra:
+        headers.update(extra)
+    return headers
+
+async def _supabase_user(access_token: str) -> dict[str, Any]:
+    if not SUPABASE_URL:
+        raise HTTPException(status_code=503, detail="Supabase bağlantısı yapılandırılmadı.")
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        response = await client.get(
+            f"{SUPABASE_URL}/auth/v1/user",
+            headers={"apikey": os.getenv("SUPABASE_ANON_KEY", ""), "Authorization": f"Bearer {access_token}"},
+        )
+    if response.status_code >= 400:
+        raise HTTPException(status_code=401, detail="Oturum doğrulanamadı. Lütfen yeniden giriş yap.")
+    return response.json()
+
+async def _queue_rest(method: str, path: str, **kwargs):
+    headers = _supabase_headers(kwargs.pop("headers", None))
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        response = await client.request(method, f"{SUPABASE_URL}/rest/v1/{path}", headers=headers, **kwargs)
+    if response.status_code >= 400:
+        raise HTTPException(status_code=502, detail=f"Fal kuyruğu veritabanı hatası: {response.text[:300]}")
+    return response
+
+async def _queue_worker() -> None:
+    """Claim jobs atomically; unfinished jobs remain queued after service restarts."""
+    while True:
+        try:
+            response = await _queue_rest("POST", "rpc/claim_coffee_reading_job", json={})
+            jobs = response.json()
+            if not jobs:
+                await asyncio.sleep(3)
+                continue
+            job = jobs[0]
+            job_id = job["id"]
+            try:
+                job_images = job.get("images") or []
+                uploads = []
+                for item in job_images:
+                    async with httpx.AsyncClient(timeout=30.0) as client:
+                        photo = await client.get(
+                            f"{SUPABASE_URL}/storage/v1/object/{item['storage_path']}",
+                            headers=_supabase_headers(),
+                        )
+                    photo.raise_for_status()
+                    uploads.append(StarletteUploadFile(
+                        file=BytesIO(photo.content),
+                        filename=item.get("filename", "coffee-photo.jpg"),
+                        headers=Headers({"content-type": item.get("content_type", "image/jpeg")}),
+                    ))
+                result = await coffee_reading(
+                    images=uploads,
+                    image_roles=[item.get("role", "cup_inside") for item in job_images],
+                    topic=job.get("topic", "Genel"),
+                )
+                await _queue_rest(
+                    "PATCH", f"coffee_reading_jobs?id=eq.{job_id}",
+                    json={"status": "completed", "reading": result["reading"],
+                          "notice": result.get("notice", ""), "completed_at": datetime.now(timezone.utc).isoformat(),
+                          "updated_at": datetime.now(timezone.utc).isoformat()},
+                    headers={"Prefer": "return=minimal"},
+                )
+                # Save completed signed-in readings into the existing account history table.
+                if job.get("user_id"):
+                    await _queue_rest(
+                        "POST", "coffee_readings",
+                        json={"user_id": job["user_id"], "topic": job.get("topic", "Genel"),
+                              "interpretation": result["reading"]},
+                        headers={"Prefer": "return=minimal"},
+                    )
+            except Exception as exc:
+                await _queue_rest(
+                    "PATCH", f"coffee_reading_jobs?id=eq.{job_id}",
+                    json={"status": "failed", "error_message": str(exc)[:500],
+                          "updated_at": datetime.now(timezone.utc).isoformat()},
+                    headers={"Prefer": "return=minimal"},
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            await asyncio.sleep(5)
+
+@app.on_event("startup")
+async def start_coffee_queue_worker():
+    global COFFEE_QUEUE_TASK
+    if SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY:
+        COFFEE_QUEUE_TASK = asyncio.create_task(_queue_worker())
+
+@app.on_event("shutdown")
+async def stop_coffee_queue_worker():
+    global COFFEE_QUEUE_TASK
+    if COFFEE_QUEUE_TASK:
+        COFFEE_QUEUE_TASK.cancel()
+        with suppress(asyncio.CancelledError):
+            await COFFEE_QUEUE_TASK
+        COFFEE_QUEUE_TASK = None
+
+@app.post("/api/coffee/jobs")
+async def create_coffee_job(
+    images: list[UploadFile] = File(...),
+    image_roles: list[str] = Form(default=[]),
+    topic: str = Form(default="Genel"),
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    if not images or len(images) > 3:
+        raise HTTPException(status_code=400, detail="Bir ila üç fincan fotoğrafı yükleyebilirsin.")
+    if image_roles and (len(image_roles) != len(images) or any(role not in {"cup_inside", "saucer"} for role in image_roles)):
+        raise HTTPException(status_code=400, detail="Her fotoğraf için Tabak veya Fincan içi türünü seç.")
+    if not image_roles:
+        image_roles = ["cup_inside"] * len(images)
+    user = None
+    if authorization and authorization.lower().startswith("bearer "):
+        user = await _supabase_user(authorization.split(" ", 1)[1])
+    guest_token = secrets.token_urlsafe(32) if not user else None
+    job_images = []
+    job_id = secrets.token_hex(16)
+    for index, image in enumerate(images):
+        if image.content_type not in {"image/jpeg", "image/png", "image/webp"}:
+            raise HTTPException(status_code=415, detail="Lütfen JPG, PNG veya WEBP formatında fotoğraflar yükle.")
+        content = await image.read(8 * 1024 * 1024 + 1)
+        if not content or len(content) > 8 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Her fotoğraf boş olmamalı ve en fazla 8 MB olabilir.")
+        safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", image.filename or f"photo-{index}.jpg")
+        storage_path = f"{job_id}/{index}-{safe_name}"
+        async with httpx.AsyncClient(timeout=45.0) as client:
+            upload = await client.post(
+                f"{SUPABASE_URL}/storage/v1/object/coffee-job-photos/{storage_path}",
+                headers=_supabase_headers({"Content-Type": image.content_type, "x-upsert": "false"}),
+                content=content,
+            )
+        if upload.status_code >= 400:
+            raise HTTPException(status_code=502, detail=f"Fotoğraf güvenli alana yüklenemedi: {upload.text[:200]}")
+        job_images.append({"storage_path": f"coffee-job-photos/{storage_path}",
+                           "filename": safe_name, "content_type": image.content_type,
+                           "role": image_roles[index]})
+    row = {"id": job_id, "user_id": user.get("id") if user else None,
+           "guest_token_hash": hashlib.sha256(guest_token.encode()).hexdigest() if guest_token else None,
+           "topic": topic[:80], "status": "queued", "images": job_images}
+    await _queue_rest("POST", "coffee_reading_jobs", json=row, headers={"Prefer": "return=minimal"})
+    return {"job_id": job_id, "guest_token": guest_token, "status": "queued",
+            "message": "Falın sıraya alındı. Hazır olduğunda haber vereceğiz."}
+
+@app.get("/api/coffee/jobs/{job_id}")
+async def get_coffee_job(job_id: str, token: str | None = None,
+                         authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    if not re.fullmatch(r"[a-f0-9]{32}", job_id):
+        raise HTTPException(status_code=404, detail="Fal işi bulunamadı.")
+    query = f"coffee_reading_jobs?id=eq.{job_id}&select=id,user_id,guest_token_hash,topic,status,reading,notice,error_message,created_at,completed_at"
+    response = await _queue_rest("GET", query)
+    rows = response.json()
+    if not rows:
+        raise HTTPException(status_code=404, detail="Fal işi bulunamadı.")
+    job = rows[0]
+    if job.get("user_id"):
+        if not authorization or not authorization.lower().startswith("bearer "):
+            raise HTTPException(status_code=401, detail="Bu falı görmek için giriş yapmalısın.")
+        user = await _supabase_user(authorization.split(" ", 1)[1])
+        if user.get("id") != job["user_id"]:
+            raise HTTPException(status_code=403, detail="Bu fal sana ait değil.")
+    else:
+        if not token or not secrets.compare_digest(
+            job.get("guest_token_hash") or "", hashlib.sha256(token.encode()).hexdigest()
+        ):
+            raise HTTPException(status_code=403, detail="Fal erişim anahtarı geçersiz.")
+    return {key: job.get(key) for key in ("id", "topic", "status", "reading", "notice", "error_message", "created_at", "completed_at")}
+
+
 @app.get("/api/moon/calendar")
 def moon_calendar(year: int, month: int) -> dict[str, Any]:
     """Return daily lunar phases calculated from Swiss Ephemeris geocentric Sun/Moon longitudes."""
