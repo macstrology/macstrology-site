@@ -247,10 +247,29 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
             "reasons": winning_events,
         }
 
+    natal_placements = []
+    for planet_name in ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"):
+        if planet_name in natal:
+            house_number = natal_houses[planet_name]
+            natal_placements.append({
+                "planet": planet_name,
+                "house": house_number,
+                "planet_theme": PLANET_THEMES.get(planet_name, "kişisel temaların"),
+                "house_theme": HOUSE_THEMES.get(house_number, "yaşamındaki ilgili alanlar"),
+            })
+
+    for category, data in highlights.items():
+        for event in data.get("reasons", []):
+            event["transit_planet_theme"] = PLANET_THEMES.get(event["transit_planet"], "değişim ve gelişim")
+            event["natal_planet_theme"] = PLANET_THEMES.get(event["natal_planet"], "kişisel temaların")
+            event["transit_house_theme"] = HOUSE_THEMES.get(event["transit_house"], "yaşamındaki ilgili alanlar")
+            event["natal_house_theme"] = HOUSE_THEMES.get(event["natal_house"], "yaşamındaki ilgili alanlar")
+
     return {
         "year": 2027,
         "engine": "Swiss Ephemeris 3",
         "months": output,
+        "natal_placements": natal_placements,
         "highlights": highlights,
         "notice": "Highlights are symbolic astrology indicators based on sampled transit-to-natal aspects, not scientifically validated predictions or guaranteed outcomes.",
     }
