@@ -511,12 +511,18 @@ YORUMUN MANTIĞI
 
 Fal odağı: """ + topic
     )
+    # Do not accept a greeting or clipped fragment as a completed fortune.
+    MIN_READING_CHARS = 650
+    def is_complete_reading(text: str) -> bool:
+        cleaned = (text or "").strip()
+        return len(cleaned) >= MIN_READING_CHARS and len(cleaned.split()) >= 100
+
     payload = {
         "contents": [{
             "role": "user",
-            "parts": [{"text": prompt}, *image_parts],
+            "parts": [{"text": prompt + "\\n\\nÇIKTI UZUNLUĞU: En az 5 dolu paragraf ve en az 100 kelime yaz. Sadece selamlama veya giriş yapıp bırakma. Gördüğün izleri ve seçilen fal odağını tamamla; bitmiş, kendi içinde tamamlanan bir yorumla sonlandır."}, *image_parts],
         }],
-        "generationConfig": {"temperature": 0.8, "maxOutputTokens": 1400},
+        "generationConfig": {"temperature": 0.8, "maxOutputTokens": 2800},
     }
     try:
         response = None
@@ -538,7 +544,7 @@ Fal odağı: """ + topic
                         reading = "\\n\\n".join(
                             part.get("text", "") for part in parts if part.get("text")
                         ).strip()
-                        if reading:
+                        if is_complete_reading(reading):
                             return {
                                 "reading": reading,
                                 "topic": topic,
@@ -546,7 +552,7 @@ Fal odağı: """ + topic
                                 "images_analyzed": len(images),
                                 "notice": "Geleneksel kahve falı sembollerine dayalı yorum.",
                             }
-                        last_detail = "Gemini fal yorumu oluşturamadı; lütfen yeniden dene."
+                        last_detail = "Gemini tamamlanmış bir fal yorumu üretemedi veya yanıt çok kısa kaldı."
                         break
                     try:
                         last_detail = response.json().get("error", {}).get("message", last_detail)
@@ -580,7 +586,7 @@ Fal odağı: """ + topic
                         json={
                             "model": os.getenv("OPENAI_VISION_MODEL", "gpt-5.4-mini"),
                             "input": [{"role": "user", "content": openai_content}],
-                            "max_output_tokens": 1400,
+                            "max_output_tokens": 2800,
                         },
                     )
                 if fallback_response.status_code < 400:
@@ -593,7 +599,7 @@ Fal odağı: """ + topic
                             for item in output.get("content", [])
                             if item.get("type") in {"output_text", "text"} and item.get("text")
                         ).strip()
-                    if fallback_text:
+                    if is_complete_reading(fallback_text):
                         return {
                             "reading": fallback_text,
                             "topic": topic,
