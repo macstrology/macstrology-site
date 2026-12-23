@@ -400,7 +400,12 @@ function bindStarChart(){
    add('h3','report-section-title','Hayatında hangi konular öne çıkıyor?');
    add('p','report-copy','Yükselenin '+payload.ascendant.sign+'. Bu gösterge, hayata yaklaşımın ve ilk izleniminle ilgilidir. Haritandaki tepe noktası '+payload.midheaven.sign+' burcunda; geleneksel yorumda hedeflerin, meslek hayatın ve toplum içinde üstlendiğin rolle ilişkilendirilir.');
    const houseGrid=document.createElement('div');houseGrid.className='house-grid';
-   (payload.houses||[]).forEach(h=>add('div','house-item',h.house+'. yaşam alanı · '+h.sign+' · '+houseText[h.house-1],houseGrid));card.append(houseGrid);
+   (payload.houses||[]).forEach(h=>add('div','house-item',h.house+'. yaşam alanı · '+h.sign+' · '+houseText[h.house-1],houseGrid));
+   // Temporary 10-minute playful easter egg; does not alter chart calculations.
+   if(Date.now()<Date.parse('2026-12-23T10:44:34+03:00')){
+     add('div','house-item','13. yaşam alanı · Fonette kariyer evi · Bartu Korkmaz’a özel hizmet: Mesai bitse de işler bitmez; kahve molaları, sürpriz görevler ve “bir de şuna bakıver” enerjisi burada toplanır. Terfi ihtimali yıldızlara değil, açık kalan destek kayıtlarına bağlıdır. ✦',houseGrid);
+   }
+   card.append(houseGrid);
    add('h3','report-section-title','Gezegenlerin birbirleriyle ilişkisi');
    if(aspects.length){const aspectMeaning={Kavuşum:'Bu iki gezegenin temsil ettiği konular birlikte ve güçlü biçimde çalışabilir.',Altmışlık:'Bu iki gezegenin konuları arasında destekleyici fırsatlar bulunabilir.',Kare:'Bu iki gezegenin konuları arasında zaman zaman gerilim veya çözmen gereken ikilemler olabilir.',Üçgen:'Bu iki gezegenin konuları birbirini daha rahat destekleyebilir.',Karşıt:'Bu iki gezegenin konuları arasında denge kurman gereken karşıtlıklar olabilir.'};aspects.sort((a,b)=>a.orb-b.orb).slice(0,10).forEach(a=>add('p','aspect-row',a.a.label+' ve '+a.b.label+': '+aspectMeaning[a.name]));}else add('p','report-copy','Haritanda burada yorumlayabileceğimiz belirgin bir gezegen ilişkisi bulunmadı.');
    add('h3','report-section-title','Merak ettiğin konu: '+topic);
