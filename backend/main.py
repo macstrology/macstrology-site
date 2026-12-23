@@ -607,6 +607,7 @@ Fal odağı: """ + topic
 # in the backend environment, plus the coffee_reading_jobs migration.
 import hashlib
 import secrets
+import uuid
 from contextlib import suppress
 from io import BytesIO
 from starlette.datastructures import Headers
@@ -738,7 +739,7 @@ async def create_coffee_job(
         user = await _supabase_user(authorization.split(" ", 1)[1])
     guest_token = secrets.token_urlsafe(32) if not user else None
     job_images = []
-    job_id = secrets.token_hex(16)
+    job_id = str(uuid.uuid4())
     for index, image in enumerate(images):
         if image.content_type not in {"image/jpeg", "image/png", "image/webp"}:
             raise HTTPException(status_code=415, detail="Lütfen JPG, PNG veya WEBP formatında fotoğraflar yükle.")
@@ -768,7 +769,7 @@ async def create_coffee_job(
 @app.get("/api/coffee/jobs/{job_id}")
 async def get_coffee_job(job_id: str, token: str | None = None,
                          authorization: str | None = Header(default=None)) -> dict[str, Any]:
-    if not re.fullmatch(r"[a-f0-9]{32}", job_id):
+    if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", job_id):
         raise HTTPException(status_code=404, detail="Fal işi bulunamadı.")
     query = f"coffee_reading_jobs?id=eq.{job_id}&select=id,user_id,guest_token_hash,topic,status,reading,notice,error_message,created_at,completed_at"
     response = await _queue_rest("GET", query)
