@@ -516,18 +516,18 @@ YORUMUN MANTIĞI
 
 Fal odağı: """ + topic
     )
-    # Accept a complete 5-7 paragraph fortune; reject greetings and clipped fragments.
+    # Accept a detailed 8–12 paragraph fortune; reject greetings and clipped fragments.
     def is_complete_reading(text: str) -> bool:
         cleaned = (text or "").strip()
         paragraphs = [p for p in re.split(r"\n\s*\n", cleaned) if p.strip()]
-        return 5 <= len(paragraphs) <= 7 and len(cleaned.split()) >= 100
+        return 8 <= len(paragraphs) <= 12 and len(cleaned.split()) >= 160
 
     payload = {
         "contents": [{
             "role": "user",
-            "parts": [{"text": prompt + "\n\nÇIKTI UZUNLUĞU: Tam olarak 5 ila 7 dolu paragraf yaz; 5 paragraftan az, 7 paragraftan fazla olmasın. Yaklaşık 100-160 kelime kullan. Sadece selamlama veya giriş yapıp bırakma. Her paragrafta fincandaki belirgin izleri ve bunların kullanıcının seçtiği fal odağıyla bağlantısını sohbet eder gibi yorumla. En az iki farklı somut görsel ayrıntıyı ele al; fotoğrafta görünmeyen şekilleri uydurma. Son paragrafta yorumu sıcak ve doğal biçimde tamamla. Aynı şeyi tekrarlayarak uzunluk doldurma."}, *image_parts],
+            "parts": [{"text": prompt + "\n\nÇIKTI UZUNLUĞU: 8 ila 12 dolu paragraf yaz; 8 paragraftan az, 12 paragraftan fazla olmasın. Yaklaşık 180-260 kelime kullan. Sadece selamlama veya giriş yapıp bırakma. İlk paragrafta fincanın genel havasını ve en belirgin izini anlat. Sonraki paragraflarda farklı ve gerçekten görülebilen telve izlerini; konum, şekil, yoğunluk, yön ve boşluklarıyla birlikte ayrı ayrı ele al, ardından bunları kullanıcının seçtiği fal odağıyla ilişkilendir. En az 3-4 somut görsel ayrıntıyı değerlendir; aynı izi farklı semboller gibi tekrar etme ve fotoğrafta görünmeyen şekilleri asla uydurma. Varsa tabak yorumunu fincandan ayrı yap. Yorumun kendi içinde tutarlı, kişiye özel hissettiren, sıcak ve tamamlanmış olsun. Son paragrafta doğal bir sohbet kapanışı yap. Uzunluğu boş tekrarlarla doldurma."}, *image_parts],
         }],
-        "generationConfig": {"temperature": 0.8, "maxOutputTokens": 1400},
+        "generationConfig": {"temperature": 0.8, "maxOutputTokens": 2800},
     }
     try:
         response = None
@@ -591,7 +591,7 @@ Fal odağı: """ + topic
                         json={
                             "model": os.getenv("OPENAI_VISION_MODEL", "gpt-5.4-mini"),
                             "input": [{"role": "user", "content": openai_content}],
-                            "max_output_tokens": 1400,
+                            "max_output_tokens": 2800,
                         },
                     )
                 if fallback_response.status_code < 400:
@@ -656,10 +656,10 @@ def _supabase_headers(extra: dict[str, str] | None = None) -> dict[str, str]:
         headers.update(extra)
     return headers
 
-async def _supabase_user(access_token: str) -> dict[str, Any]:
+async def _supabase_user(access_token: str, request_timeout: float = 15.0) -> dict[str, Any]:
     if not SUPABASE_URL:
         raise HTTPException(status_code=503, detail="Supabase bağlantısı yapılandırılmadı.")
-    async with httpx.AsyncClient(timeout=15.0) as client:
+    async with httpx.AsyncClient(timeout=request_timeout) as client:
         response = await client.get(
             f"{SUPABASE_URL}/auth/v1/user",
             headers={"apikey": SUPABASE_SERVICE_ROLE_KEY, "Authorization": f"Bearer {access_token}"},
@@ -670,7 +670,8 @@ async def _supabase_user(access_token: str) -> dict[str, Any]:
 
 async def _queue_rest(method: str, path: str, **kwargs):
     headers = _supabase_headers(kwargs.pop("headers", None))
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    request_timeout = kwargs.pop("request_timeout", 30.0)
+    async with httpx.AsyncClient(timeout=request_timeout) as client:
         response = await client.request(method, f"{SUPABASE_URL}/rest/v1/{path}", headers=headers, **kwargs)
     if response.status_code >= 400:
         # Keep the exact upstream failure in Render logs so queue failures are diagnosable.
@@ -813,6 +814,7 @@ async def ask_coffee_follow_up(
     response = await _queue_rest(
         "GET",
         f"coffee_reading_jobs?id=eq.{job_id}&select=id,user_id,guest_token_hash,topic,status,reading,follow_up_question,follow_up_answer",
+        request_timeout=1.0,
     )
     rows = response.json()
     if not rows:
@@ -821,7 +823,7 @@ async def ask_coffee_follow_up(
     if job.get("user_id"):
         if not authorization or not authorization.lower().startswith("bearer "):
             raise HTTPException(status_code=401, detail="Bu soruyu göndermek için giriş yapmalısın.")
-        user = await _supabase_user(authorization.split(" ", 1)[1])
+        user = await _supabase_user(authorization.split(" ", 1)[1], request_timeout=1.0)
         if user.get("id") != job["user_id"]:
             raise HTTPException(status_code=403, detail="Bu fal sana ait değil.")
     elif not token or not secrets.compare_digest(
@@ -846,6 +848,7 @@ async def ask_coffee_follow_up(
             f"coffee_reading_jobs?id=eq.{job_id}&follow_up_question=is.null&status=eq.completed",
             json={"follow_up_question": question, "updated_at": datetime.now(timezone.utc).isoformat()},
             headers={"Prefer": "return=representation"},
+            request_timeout=1.0,
         )
         if not reserved.json():
             raise HTTPException(status_code=409, detail="Bu fal için soru hakkın zaten kullanılmış.")
@@ -857,7 +860,7 @@ async def ask_coffee_follow_up(
         "Fal metninde dayanağı olmayan yeni semboller, olaylar veya kullanıcının hayatına dair bilgiler uydurma. "
         "Soruyu doğrudan cevapla; kesin gelecek, garanti veya korkutucu kehanet verme. "
         "Gündelik, doğal Türkçe kullan; 'canım', 'kız', 'balım' gibi hitapları gerektiğinde doğal biçimde kullan. "
-        "Güzin Abla taklidi yapma. 1-2 kısa paragrafla, yaklaşık 50-90 kelimede cevap ver. "
+        "Güzin Abla taklidi yapma. En fazla 1-2 kısa paragrafla, yaklaşık 35-65 kelimede doğrudan cevap ver. "
         "Bu yorumun geleneksel fal sembollerine dayalı eğlence amaçlı olduğunu unutma.\n\n"
         f"Fal odağı: {job.get('topic') or 'Genel'}\n"
         f"Önceki fal yorumu:\n{job.get('reading')}\n\n"
@@ -867,7 +870,7 @@ async def ask_coffee_follow_up(
         api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
             raise RuntimeError("Soru-cevap servisi şu anda kullanılamıyor.")
-        async with httpx.AsyncClient(timeout=55.0) as client:
+        async with httpx.AsyncClient(timeout=10.0) as client:
             ai_response = await client.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
                 headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
@@ -886,6 +889,7 @@ async def ask_coffee_follow_up(
             "PATCH", f"coffee_reading_jobs?id=eq.{job_id}",
             json={"follow_up_answer": answer, "updated_at": datetime.now(timezone.utc).isoformat()},
             headers={"Prefer": "return=minimal"},
+            request_timeout=1.0,
         )
         return {"question": question, "answer": answer, "used": True}
     except Exception as exc:
@@ -897,6 +901,7 @@ async def ask_coffee_follow_up(
                 f"coffee_reading_jobs?id=eq.{job_id}&follow_up_answer=is.null",
                 json={"follow_up_question": None, "updated_at": datetime.now(timezone.utc).isoformat()},
                 headers={"Prefer": "return=minimal"},
+                request_timeout=1.0,
             )
         except Exception as release_exc:
             print(f"[coffee-follow-up] could not release question slot: {str(release_exc)[:300]}", flush=True)
