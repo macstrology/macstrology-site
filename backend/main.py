@@ -64,6 +64,9 @@ class YearForecastRequest(BaseModel):
 class DailySkyRequest(BaseModel):
     datetime_utc: datetime | None = None
 
+class CoffeeFollowUpRequest(BaseModel):
+    question: str = Field(..., min_length=3, max_length=500)
+
 def to_julian_day(value: datetime) -> float:
     if value.tzinfo is None:
         raise HTTPException(status_code=422, detail="birth_datetime must include a timezone offset")
@@ -797,12 +800,103 @@ async def create_coffee_job(
     return {"job_id": job_id, "guest_token": guest_token, "status": "queued",
             "message": "Falın sıraya alındı. Hazır olduğunda haber vereceğiz."}
 
+@app.post("/api/coffee/jobs/{job_id}/question")
+async def ask_coffee_follow_up(
+    job_id: str,
+    body: CoffeeFollowUpRequest,
+    token: str | None = None,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    """Answer one follow-up question using the completed coffee reading as context."""
+    if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", job_id):
+        raise HTTPException(status_code=404, detail="Fal bulunamadı.")
+    response = await _queue_rest(
+        "GET",
+        f"coffee_reading_jobs?id=eq.{job_id}&select=id,user_id,guest_token_hash,topic,status,reading,follow_up_question,follow_up_answer",
+    )
+    rows = response.json()
+    if not rows:
+        raise HTTPException(status_code=404, detail="Fal bulunamadı.")
+    job = rows[0]
+    if job.get("user_id"):
+        if not authorization or not authorization.lower().startswith("bearer "):
+            raise HTTPException(status_code=401, detail="Bu soruyu göndermek için giriş yapmalısın.")
+        user = await _supabase_user(authorization.split(" ", 1)[1])
+        if user.get("id") != job["user_id"]:
+            raise HTTPException(status_code=403, detail="Bu fal sana ait değil.")
+    elif not token or not secrets.compare_digest(
+        job.get("guest_token_hash") or "", hashlib.sha256(token.encode()).hexdigest()
+    ):
+        raise HTTPException(status_code=403, detail="Fal erişim anahtarı geçersiz.")
+    if job.get("status") != "completed" or not job.get("reading"):
+        raise HTTPException(status_code=409, detail="Önce falının tamamlanmasını bekle.")
+    if job.get("follow_up_question"):
+        return {
+            "question": job.get("follow_up_question"),
+            "answer": job.get("follow_up_answer"),
+            "used": True,
+        }
+
+    question = body.question.strip()
+    # Atomically reserve the single question slot so repeated clicks cannot consume it twice.
+    reserved = await _queue_rest(
+        "PATCH",
+        f"coffee_reading_jobs?id=eq.{job_id}&follow_up_question=is.null&status=eq.completed",
+        json={"follow_up_question": question, "updated_at": datetime.now(timezone.utc).isoformat()},
+        headers={"Prefer": "return=representation"},
+    )
+    if not reserved.json():
+        raise HTTPException(status_code=409, detail="Bu fal için soru hakkın zaten kullanılmış.")
+
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=503, detail="Soru-cevap servisi şu anda kullanılamıyor.")
+    prompt = (
+        "Sen MACstrology'de kahve falını yorumlayan samimi, dobra, sıcak bir arkadaşsın. "
+        "Kullanıcı falını okudu ve şimdi tek bir devam sorusu soruyor. "
+        "Yalnızca aşağıdaki tamamlanmış fal yorumunu ve soruyu temel al. "
+        "Fal metninde dayanağı olmayan yeni semboller, olaylar veya kullanıcının hayatına dair bilgiler uydurma. "
+        "Soruyu doğrudan cevapla; kesin gelecek, garanti veya korkutucu kehanet verme. "
+        "Gündelik, doğal Türkçe kullan; 'canım', 'kız', 'balım' gibi hitapları gerektiğinde doğal biçimde kullan. "
+        "Güzin Abla taklidi yapma. 1-2 kısa paragrafla, yaklaşık 50-90 kelimede cevap ver. "
+        "Bu yorumun geleneksel fal sembollerine dayalı eğlence amaçlı olduğunu unutma.\n\n"
+        f"Fal odağı: {job.get('topic') or 'Genel'}\n"
+        f"Önceki fal yorumu:\n{job.get('reading')}\n\n"
+        f"Kullanıcının tek sorusu:\n{question}"
+    )
+    try:
+        async with httpx.AsyncClient(timeout=55.0) as client:
+            ai_response = await client.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                json={
+                    "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                    "generationConfig": {"temperature": 0.75, "maxOutputTokens": 500},
+                },
+            )
+        ai_response.raise_for_status()
+        ai_data = ai_response.json()
+        parts = ai_data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+        answer = "\n\n".join(part.get("text", "") for part in parts if part.get("text")).strip()
+        if len(answer.split()) < 20:
+            raise ValueError("Soru yanıtı tamamlanamadı.")
+        await _queue_rest(
+            "PATCH", f"coffee_reading_jobs?id=eq.{job_id}",
+            json={"follow_up_answer": answer, "updated_at": datetime.now(timezone.utc).isoformat()},
+            headers={"Prefer": "return=minimal"},
+        )
+        return {"question": question, "answer": answer, "used": True}
+    except Exception as exc:
+        print(f"[coffee-follow-up] answer failed for {job_id}: {str(exc)[:500]}", flush=True)
+        raise HTTPException(status_code=502, detail="Soruna şu anda cevap veremedim. Biraz sonra tekrar dene; soru hakkın korunuyor.") from exc
+
+
 @app.get("/api/coffee/jobs/{job_id}")
 async def get_coffee_job(job_id: str, token: str | None = None,
                          authorization: str | None = Header(default=None)) -> dict[str, Any]:
     if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", job_id):
         raise HTTPException(status_code=404, detail="Fal işi bulunamadı.")
-    query = f"coffee_reading_jobs?id=eq.{job_id}&select=id,user_id,guest_token_hash,topic,status,reading,notice,error_message,created_at,completed_at"
+    query = f"coffee_reading_jobs?id=eq.{job_id}&select=id,user_id,guest_token_hash,topic,status,reading,notice,error_message,created_at,completed_at,follow_up_question,follow_up_answer"
     response = await _queue_rest("GET", query)
     rows = response.json()
     if not rows:
@@ -819,7 +913,7 @@ async def get_coffee_job(job_id: str, token: str | None = None,
             job.get("guest_token_hash") or "", hashlib.sha256(token.encode()).hexdigest()
         ):
             raise HTTPException(status_code=403, detail="Fal erişim anahtarı geçersiz.")
-    return {key: job.get(key) for key in ("id", "topic", "status", "reading", "notice", "error_message", "created_at", "completed_at")}
+    return {key: job.get(key) for key in ("id", "topic", "status", "reading", "notice", "error_message", "created_at", "completed_at", "follow_up_question", "follow_up_answer")}
 
 
 @app.get("/api/moon/calendar")
