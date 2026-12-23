@@ -537,11 +537,21 @@ Fal odağı: """ + topic
         async with httpx.AsyncClient(timeout=65.0) as client:
             for model_index, model_name in enumerate(models):
                 for attempt in range(1):
-                    response = await client.post(
-                        f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
-                        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-                        json=payload,
-                    )
+                    try:
+                        response = await client.post(
+                            f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
+                            headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                            json=payload,
+                        )
+                    except httpx.TimeoutException as timeout_exc:
+                        # A Gemini timeout must not skip the configured secondary vision provider.
+                        last_detail = f"{model_name} görsel analizi zaman aşımına uğradı: {str(timeout_exc)[:180]}"
+                        print(f"[coffee-reading] {last_detail}; trying next provider", flush=True)
+                        break
+                    except httpx.RequestError as request_exc:
+                        last_detail = f"{model_name} bağlantı hatası: {str(request_exc)[:180]}"
+                        print(f"[coffee-reading] {last_detail}; trying next provider", flush=True)
+                        break
                     if response.status_code < 400:
                         data = response.json()
                         candidates = data.get("candidates", [])
@@ -619,10 +629,15 @@ Fal odağı: """ + topic
                     except Exception:
                         fallback_detail = ""
                     last_detail += f" | Yedek servis: {fallback_detail[:220]}"
+            except httpx.TimeoutException as fallback_exc:
+                last_detail += f" | Yedek servis zaman aşımı: {str(fallback_exc)[:180]}"
+                print(f"[coffee-reading] {last_detail}", flush=True)
             except httpx.RequestError as fallback_exc:
                 last_detail += f" | Yedek servis bağlantı hatası: {str(fallback_exc)[:180]}"
+                print(f"[coffee-reading] {last_detail}", flush=True)
         else:
             last_detail += " | Yedek servis henüz yapılandırılmadı (OPENAI_API_KEY eksik)."
+            print(f"[coffee-reading] {last_detail}", flush=True)
         raise HTTPException(status_code=503, detail=f"Kahve falı servisleri şu anda yanıt veremiyor. {last_detail[:500]}")
     except httpx.TimeoutException as exc:
         raise HTTPException(status_code=504, detail="Görsel analizi zaman aşımına uğradı. Lütfen tekrar dene.") from exc
