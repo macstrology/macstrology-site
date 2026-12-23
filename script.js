@@ -225,7 +225,7 @@ function readCoffeeJobs(){
  try{return JSON.parse(localStorage.getItem(COFFEE_JOBS_KEY)||'[]');}catch(_){return [];}
 }
 function writeCoffeeJobs(items){localStorage.setItem(COFFEE_JOBS_KEY,JSON.stringify(items));}
-function renderCoffeeJobResult(reading,topic,notice){
+function renderCoffeeJobResult(reading,topic,notice,job){
  const result=$('#coffeeResult');
  if(!result)return;
  result.innerHTML='';
@@ -234,6 +234,51 @@ function renderCoffeeJobResult(reading,topic,notice){
  const body=document.createElement('div');body.className='coffee-reading-text';body.textContent=reading;
  const note=document.createElement('small');note.textContent=notice||'';
  card.append(title,body,note);result.append(card);
+ if(job?.follow_up_question){
+  const follow=document.createElement('div');follow.className='result-card coffee-follow-up';
+  const qTitle=document.createElement('strong');qTitle.textContent='Bir de Şunu Sor ☾';
+  const q=document.createElement('p');q.textContent='Senin sorun: '+job.follow_up_question;
+  follow.append(qTitle,q);
+  if(job.follow_up_answer){
+   const a=document.createElement('p');a.className='coffee-follow-up-answer';a.textContent=job.follow_up_answer;follow.append(a);
+  }else{
+   const waiting=document.createElement('p');waiting.textContent='Cevabın hazırlanıyor…';follow.append(waiting);
+  }
+  result.append(follow);return;
+ }
+ if(!job?.id)return;
+ const follow=document.createElement('section');follow.className='result-card coffee-follow-up';
+ const heading=document.createElement('strong');heading.textContent='Bir de Şunu Sor ☾';
+ const intro=document.createElement('p');intro.textContent='Falında aklına takılan bir şey mi var? Sor bakalım canım, birlikte konuşalım.';
+ const form=document.createElement('form');form.className='app-form';
+ const label=document.createElement('label');label.textContent='Aklındaki tek soru';
+ const input=document.createElement('textarea');input.name='question';input.rows=3;input.maxLength=500;input.required=true;input.placeholder='Örneğin: Aklımdaki kişi bana geri döner mi?';
+ const submit=document.createElement('button');submit.type='submit';submit.className='gold-btn';submit.textContent='Sorumu gönder ☾';
+ const hint=document.createElement('small');hint.className='form-note';hint.textContent='Bu fal için bir soru hakkın var.';
+ label.append(input);form.append(label,submit,hint);follow.append(heading,intro,form);result.append(follow);
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const question=input.value.trim();if(question.length<3)return;
+  submit.disabled=true;submit.textContent='Cevabın hazırlanıyor…';input.disabled=true;
+  try{
+   let session=null;try{const auth=await supabaseClient.auth.getSession();session=auth.data?.session||null;}catch(_){}
+   const headers={'Content-Type':'application/json'};if(session?.access_token)headers.Authorization='Bearer '+session.access_token;
+   const url='https://macstrology-site.onrender.com/api/coffee/jobs/'+encodeURIComponent(job.id)+'/question'+(job.token?'?token='+encodeURIComponent(job.token):'');
+   const response=await fetch(url,{method:'POST',headers,body:JSON.stringify({question})});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(payload.detail||'Cevap şu anda alınamadı.');
+   job.follow_up_question=payload.question||question;job.follow_up_answer=payload.answer||'';
+   if(!job.userId){
+    const saved=JSON.parse(localStorage.getItem('macstrology_guest_coffee_history')||'[]');
+    const entry=saved.find(item=>item.id===job.id);
+    if(entry){entry.follow_up_question=job.follow_up_question;entry.follow_up_answer=job.follow_up_answer;localStorage.setItem('macstrology_guest_coffee_history',JSON.stringify(saved));}
+   }
+   renderCoffeeJobResult(reading,topic,notice,job);
+  }catch(error){
+   const message=document.createElement('p');message.className='form-note';message.textContent=error.message;
+   form.append(message);submit.disabled=false;submit.textContent='Tekrar dene';input.disabled=false;
+  }
+ });
 }
 async function pollCoffeeJobs(){
  const jobs=readCoffeeJobs();
@@ -258,7 +303,7 @@ async function pollCoffeeJobs(){
       localStorage.setItem('macstrology_guest_coffee_history',JSON.stringify(saved.slice(0,20)));
      }
      notify('Kahve falın hazır! ☕');
-     if($('#coffeeResult'))renderCoffeeJobResult(data.reading,data.topic||job.topic,data.notice);
+     if($('#coffeeResult'))renderCoffeeJobResult(data.reading,data.topic||job.topic,data.notice,{...job,follow_up_question:data.follow_up_question,follow_up_answer:data.follow_up_answer});
     }
     writeCoffeeJobs(readCoffeeJobs().filter(item=>item.id!==job.id));
    }else if(data.status==='failed'){
