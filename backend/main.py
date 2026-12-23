@@ -885,21 +885,61 @@ async def ask_coffee_follow_up(
         api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
             raise RuntimeError("Soru-cevap servisi şu anda kullanılamıyor.")
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            ai_response = await client.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
-                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-                json={
-                    "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-                    "generationConfig": {"temperature": 0.75, "maxOutputTokens": 500},
-                },
-            )
-        ai_response.raise_for_status()
-        ai_data = ai_response.json()
-        parts = ai_data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-        answer = "\n\n".join(part.get("text", "") for part in parts if part.get("text")).strip()
+        answer = ""
+        gemini_error = ""
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                ai_response = await client.post(
+                    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+                    headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                    json={
+                        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                        "generationConfig": {"temperature": 0.75, "maxOutputTokens": 500},
+                    },
+                )
+            if ai_response.status_code < 400:
+                ai_data = ai_response.json()
+                parts = ai_data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                answer = "\\n\\n".join(part.get("text", "") for part in parts if part.get("text")).strip()
+            else:
+                gemini_error = f"Gemini HTTP {ai_response.status_code}: {ai_response.text[:250]}"
+        except httpx.RequestError as gemini_exc:
+            gemini_error = f"Gemini bağlantı/zaman aşımı: {str(gemini_exc)[:250]}"
+
+        # If Gemini is unavailable or returns an incomplete answer, try the configured OpenAI fallback.
         if len(answer.split()) < 20:
-            raise ValueError("Soru yanıtı tamamlanamadı.")
+            openai_key = os.getenv("OPENAI_API_KEY")
+            if openai_key:
+                try:
+                    async with httpx.AsyncClient(timeout=12.0) as client:
+                        fallback_response = await client.post(
+                            "https://api.openai.com/v1/responses",
+                            headers={"Authorization": f"Bearer {openai_key}", "Content-Type": "application/json"},
+                            json={
+                                "model": os.getenv("OPENAI_VISION_MODEL", "gpt-5.4-mini"),
+                                "input": prompt,
+                                "max_output_tokens": 500,
+                            },
+                        )
+                    if fallback_response.status_code < 400:
+                        fallback_data = fallback_response.json()
+                        answer = fallback_data.get("output_text", "").strip()
+                        if not answer:
+                            answer = "\\n\\n".join(
+                                item.get("text", "")
+                                for output in fallback_data.get("output", [])
+                                for item in output.get("content", [])
+                                if item.get("type") in {"output_text", "text"} and item.get("text")
+                            ).strip()
+                    else:
+                        raise RuntimeError(f"OpenAI HTTP {fallback_response.status_code}: {fallback_response.text[:250]}")
+                except Exception as fallback_exc:
+                    print(f"[coffee-follow-up] OpenAI fallback failed for {job_id}: {str(fallback_exc)[:400]}; {gemini_error}", flush=True)
+            else:
+                print(f"[coffee-follow-up] Gemini unavailable and OPENAI_API_KEY is not configured for {job_id}: {gemini_error}", flush=True)
+
+        if len(answer.split()) < 20:
+            raise RuntimeError(f"AI yanıtı tamamlanamadı. {gemini_error[:300]}")
         await _queue_rest(
             "PATCH", f"coffee_reading_jobs?id=eq.{job_id}",
             json={"follow_up_answer": answer, "updated_at": datetime.now(timezone.utc).isoformat()},
