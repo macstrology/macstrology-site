@@ -200,17 +200,32 @@ function bindTarotCards(){
       button.classList.add('is-selected');
       const status=modalBody.querySelector('#tarotPickStatus');
       if(status)status.textContent=drawn.length+'/3 kart seçildi'+(drawn.length<3?' · Sıradaki: '+positions[drawn.length]:' · Açılım tamamlandı');
-      const result=document.createElement('div');result.className='result-card';
-      const label=document.createElement('span');label.textContent=positions[drawn.length-1];
+      const result=document.createElement('div');result.className='result-card tarot-reading-card';
+      const positionIndex=drawn.length-1;
+      const label=document.createElement('span');label.textContent=positions[positionIndex];
       const title=document.createElement('strong');title.textContent=card.name;
       const meaning=document.createElement('p');meaning.textContent=card.meaning;
-      const advice=document.createElement('p');advice.textContent=card.advice;
-      const context=document.createElement('p');context.textContent='Açılım odağı: '+topic+(question?' · Niyetin: '+question:'');
-      result.append(label,title,meaning,advice,context);$('#tarotResult').append(result);
+      const positionText=[
+       'Bu kart, geçmişten bugüne taşıdığın deneyimlerin ve şu anki niyetini etkileyen eski bir temanın altını çiziyor. Burada önemli olan yalnızca ne yaşandığı değil, o deneyimin sende bıraktığı düşünce ve duygular. Bu izi fark ettiğinde bugünkü seçimini daha berrak değerlendirebilirsin.',
+       'Bu kart açılımın merkezinde duruyor; şu anda enerjini, dikkatini veya duygularını en çok meşgul eden noktaya işaret ediyor. Kartın anlattığı tema, soruna hangi pencereden baktığını ve hangi konuda netleşmeye ihtiyaç duyduğunu düşünmen için bir davet. Kendine karşı dürüst olman burada özellikle önemli.',
+       'Bu kart kesinleşmiş bir gelecek haberi değil; mevcut eğilimler sürerse önünde belirebilecek olası yönü ve değerlendirebileceğin seçeneği simgeliyor. Süreci değiştirebilecek kararların hâlâ senin elinde. Kartın mesajını bir hüküm gibi değil, önündeki ihtimalleri tartmana yardımcı olan sembolik bir işaret gibi oku.'
+      ][positionIndex];
+      const detail=document.createElement('p');detail.textContent=positionText;
+      const topicText={
+       'Aşk ve ilişkiler':'Aşk ve ilişkiler açısından bu tema; karşılıklı emek, açık iletişim, duygusal ihtiyaçlar ve sınırlar üzerinden okunabilir. Karşındaki kişinin ne düşündüğünü kesin olarak bildiğimizi varsaymadan, senin bu ilişkide neye ihtiyaç duyduğuna ve hangi davranışların sana iyi geldiğine bak.',
+       'İş ve kariyer':'İş ve kariyer açısından bu tema; hedeflerin, sorumlulukların, görünür olma biçimin ve önündeki seçeneklerle bağlantılı. Yalnızca sonucu beklemek yerine hangi becerini öne çıkarabileceğini ve hangi somut adımın kontrolünde olduğunu düşün.',
+       'Para ve bereket':'Para ve bereket açısından bu tema; kaynaklarını kullanma biçimin, güven ihtiyacın ve uzun vadeli dengeyle ilgili olabilir. Kartı kesin bir kazanç veya kayıp haberi olarak değil, maddi kararlarını daha bilinçli gözden geçirme fırsatı olarak ele al.',
+       'Kişisel yolculuk':'Kişisel yolculuğun açısından bu tema; kendine verdiğin değer, alışkanlıkların ve değişime ne kadar alan açtığınla ilgili. Başkalarının beklentilerinden önce kendi ihtiyacını duymaya çalış.',
+       'Genel':'Genel yaşamında bu tema; şu sıralar öncelik verdiğin konular, enerjini nereye ayırdığın ve hangi seçeneğin değerlerinle daha çok örtüştüğü üzerine düşünmeni sağlayabilir.'
+      }[topic]||'Bu kartın mesajını kendi yaşamındaki koşullarla birlikte düşün; semboller tek başına kesin bir sonuç söylemez.';
+      const advice=document.createElement('p');advice.textContent='Kartın sana küçük hatırlatması: '+card.advice+' Bu mesajı günlük hayatında uygulayabileceğin küçük ve gerçekçi bir adıma dönüştürmen, yalnızca sonucu beklemekten daha faydalı olabilir.';
+      const contextual=document.createElement('p');contextual.textContent=topicText;
+      const intention=document.createElement('p');intention.textContent=question?'Niyetine dönüp baktığımızda — “'+question+'” — bu kart sana sorunun tek bir cevabına tutunmak yerine, kendi payını, beklentini ve değiştirebileceğin noktayı ayırt etmeni hatırlatıyor.':'Bu kartı okurken aklında kalan ilk duyguyu not et; bazen açılımın sende uyandırdığı soru, kartın geleneksel anlamı kadar düşündürücü olabilir.';
+      result.append(label,title,meaning,detail,contextual,advice,intention);$('#tarotResult').append(result);
       if(drawn.length===3){
         const note=document.createElement('div');note.className='result-card';
         const summaryTitle=document.createElement('strong');summaryTitle.textContent='Üç kartın ortak mesajı';
-        const summary=document.createElement('p');summary.textContent='Bu açılım '+topic.toLocaleLowerCase('tr-TR')+' alanında geçmişten taşıdığın temayı, şu anki yaklaşımını ve değerlendirebileceğin olası yönü birlikte düşünmeye davet ediyor. '+(question?'Niyetin — “'+question+'” — için kartların ortak önerisi, acele karar vermeden mevcut koşulları ve kendi seçme gücünü birlikte değerlendirmek.':'Kartların ortak önerisi, acele karar vermeden mevcut koşulları ve kendi seçme gücünü birlikte değerlendirmek.');
+        const summary=document.createElement('p');summary.textContent='Üç kartı birlikte okuduğumuzda geçmişin bugünkü duygularına nasıl zemin hazırladığını, şu anda hangi temanın öne çıktığını ve önünde hangi olasılığın bulunduğunu görüyoruz. '+drawn.map((item,index)=>positions[index]+': '+item.name+' — '+item.meaning).join(' | ')+'. '+(question?'“'+question+'” niyetin için açılımın ortak mesajı, tek bir kesin sonuç beklemek yerine bu üç aşama arasındaki bağı fark etmek ve kendi seçimini bilinçli yapmak.':'Bu açılımın ortak mesajı, geçmişten gelen alışkanlığını fark edip bugünkü ihtiyacını netleştirerek sonraki adımını daha bilinçli seçmek.');
         const caveat=document.createElement('small');caveat.textContent='Tarot geleneğine dayalı sembolik yorumdur; kesin gelecek bilgisi veya değişmez kader hükmü değildir.';
         note.append(summaryTitle,summary,caveat);
         $('#tarotResult').append(note);
