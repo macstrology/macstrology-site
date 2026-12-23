@@ -513,16 +513,16 @@ YORUMUN MANTIĞI
 
 Fal odağı: """ + topic
     )
-    # Accept a concise but complete fortune; reject only greetings or fragments.
+    # Accept a complete 5-7 paragraph fortune; reject greetings and clipped fragments.
     def is_complete_reading(text: str) -> bool:
         cleaned = (text or "").strip()
         paragraphs = [p for p in re.split(r"\n\s*\n", cleaned) if p.strip()]
-        return len(paragraphs) >= 2 and len(paragraphs) <= 5 and len(cleaned.split()) >= 40
+        return 5 <= len(paragraphs) <= 7 and len(cleaned.split()) >= 100
 
     payload = {
         "contents": [{
             "role": "user",
-            "parts": [{"text": prompt + "\n\nÇIKTI UZUNLUĞU: 2 ila 5 dolu paragraf yaz. En az 2, en fazla 5 paragraf olsun; 5 paragrafı kesinlikle aşma. Yaklaşık 60-120 kelime yeterlidir. Sadece selamlama veya giriş yapıp bırakma. Fotoğraflarda gerçekten seçilebilen izleri ve kullanıcının seçtiği fal odağını kısa ama tamamlanmış şekilde yorumla. Gereksiz tekrar ve uzun giriş yapma."}, *image_parts],
+            "parts": [{"text": prompt + "\n\nÇIKTI UZUNLUĞU: Tam olarak 5 ila 7 dolu paragraf yaz; 5 paragraftan az, 7 paragraftan fazla olmasın. Yaklaşık 100-160 kelime kullan. Sadece selamlama veya giriş yapıp bırakma. Her paragrafta fincandaki belirgin izleri ve bunların kullanıcının seçtiği fal odağıyla bağlantısını sohbet eder gibi yorumla. En az iki farklı somut görsel ayrıntıyı ele al; fotoğrafta görünmeyen şekilleri uydurma. Son paragrafta yorumu sıcak ve doğal biçimde tamamla. Aynı şeyi tekrarlayarak uzunluk doldurma."}, *image_parts],
         }],
         "generationConfig": {"temperature": 0.8, "maxOutputTokens": 1400},
     }
