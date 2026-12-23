@@ -830,27 +830,26 @@ async def ask_coffee_follow_up(
         raise HTTPException(status_code=403, detail="Fal erişim anahtarı geçersiz.")
     if job.get("status") != "completed" or not job.get("reading"):
         raise HTTPException(status_code=409, detail="Önce falının tamamlanmasını bekle.")
-    if job.get("follow_up_question"):
+    question = body.question.strip()
+    if job.get("follow_up_question") and job.get("follow_up_answer"):
         return {
             "question": job.get("follow_up_question"),
             "answer": job.get("follow_up_answer"),
             "used": True,
         }
+    if job.get("follow_up_question") and job.get("follow_up_question") != question:
+        raise HTTPException(status_code=409, detail="Bu fal için tek soru hakkın var; önceki sorunu kullanmalısın.")
+    if not job.get("follow_up_question"):
+        # Atomically reserve the single question slot so repeated clicks cannot consume it twice.
+        reserved = await _queue_rest(
+            "PATCH",
+            f"coffee_reading_jobs?id=eq.{job_id}&follow_up_question=is.null&status=eq.completed",
+            json={"follow_up_question": question, "updated_at": datetime.now(timezone.utc).isoformat()},
+            headers={"Prefer": "return=representation"},
+        )
+        if not reserved.json():
+            raise HTTPException(status_code=409, detail="Bu fal için soru hakkın zaten kullanılmış.")
 
-    question = body.question.strip()
-    # Atomically reserve the single question slot so repeated clicks cannot consume it twice.
-    reserved = await _queue_rest(
-        "PATCH",
-        f"coffee_reading_jobs?id=eq.{job_id}&follow_up_question=is.null&status=eq.completed",
-        json={"follow_up_question": question, "updated_at": datetime.now(timezone.utc).isoformat()},
-        headers={"Prefer": "return=representation"},
-    )
-    if not reserved.json():
-        raise HTTPException(status_code=409, detail="Bu fal için soru hakkın zaten kullanılmış.")
-
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise HTTPException(status_code=503, detail="Soru-cevap servisi şu anda kullanılamıyor.")
     prompt = (
         "Sen MACstrology'de kahve falını yorumlayan samimi, dobra, sıcak bir arkadaşsın. "
         "Kullanıcı falını okudu ve şimdi tek bir devam sorusu soruyor. "
@@ -865,6 +864,9 @@ async def ask_coffee_follow_up(
         f"Kullanıcının tek sorusu:\n{question}"
     )
     try:
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            raise RuntimeError("Soru-cevap servisi şu anda kullanılamıyor.")
         async with httpx.AsyncClient(timeout=55.0) as client:
             ai_response = await client.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
@@ -888,7 +890,17 @@ async def ask_coffee_follow_up(
         return {"question": question, "answer": answer, "used": True}
     except Exception as exc:
         print(f"[coffee-follow-up] answer failed for {job_id}: {str(exc)[:500]}", flush=True)
-        raise HTTPException(status_code=502, detail="Soruna şu anda cevap veremedim. Biraz sonra tekrar dene; soru hakkın korunuyor.") from exc
+        # Release the reserved slot on failure so the same question can be retried.
+        try:
+            await _queue_rest(
+                "PATCH",
+                f"coffee_reading_jobs?id=eq.{job_id}&follow_up_answer=is.null",
+                json={"follow_up_question": None, "updated_at": datetime.now(timezone.utc).isoformat()},
+                headers={"Prefer": "return=minimal"},
+            )
+        except Exception as release_exc:
+            print(f"[coffee-follow-up] could not release question slot: {str(release_exc)[:300]}", flush=True)
+        raise HTTPException(status_code=502, detail="Soruna şu anda cevap veremedim. Aynı soruyu biraz sonra yeniden deneyebilirsin.") from exc
 
 
 @app.get("/api/coffee/jobs/{job_id}")
