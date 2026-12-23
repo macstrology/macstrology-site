@@ -658,7 +658,9 @@ async def _queue_rest(method: str, path: str, **kwargs):
     async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.request(method, f"{SUPABASE_URL}/rest/v1/{path}", headers=headers, **kwargs)
     if response.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"Fal kuyruğu veritabanı hatası: {response.text[:300]}")
+        # Keep the exact upstream failure in Render logs so queue failures are diagnosable.
+        print(f"[coffee-queue] Supabase REST {method} {path} failed: HTTP {response.status_code} - {response.text[:1000]}", flush=True)
+        raise HTTPException(status_code=502, detail=f"Fal kuyruğu veritabanı hatası ({response.status_code}): {response.text[:500]}")
     return response
 
 async def _queue_worker() -> None:
@@ -768,7 +770,8 @@ async def create_coffee_job(
                 content=content,
             )
         if upload.status_code >= 400:
-            raise HTTPException(status_code=502, detail=f"Fotoğraf güvenli alana yüklenemedi: {upload.text[:200]}")
+            print(f"[coffee-queue] Supabase Storage upload failed: HTTP {upload.status_code} - {upload.text[:1000]}", flush=True)
+            raise HTTPException(status_code=502, detail=f"Fotoğraf güvenli alana yüklenemedi ({upload.status_code}): {upload.text[:500]}")
         job_images.append({"storage_path": f"coffee-job-photos/{storage_path}",
                            "filename": safe_name, "content_type": image.content_type,
                            "role": image_roles[index]})
