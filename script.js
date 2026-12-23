@@ -302,7 +302,7 @@ function bindCoffeeReading(){
   if(files.length>3){notify('En fazla 3 fotoğraf seçebilirsin.');return;}
   const button=$('#coffeeSubmit'),result=$('#coffeeResult');
   button.disabled=true;button.textContent='Fincanın sıraya alınıyor…';
-  result.innerHTML='<div class="result-card"><strong>Fincanın sıraya alınıyor</strong><p>Fotoğrafların güvenli şekilde kaydediliyor. Sayfadan ayrılsan da yorumun hazırlanmaya devam edecek.</p></div>';
+  result.innerHTML='<div class="result-card"><strong>Fincanın sıraya alınıyor</strong><p>Fotoğrafların kaydediliyor. Falın en geç 5 dakika içinde hazır olacak; bu sırada başka sayfaya geçebilirsin.</p></div>';
   const data=new FormData();
   files.forEach((file,index)=>{data.append('images',file);data.append('image_roles',preview.querySelectorAll('[data-photo-role]')[index]?.value||'cup_inside');});
   const topic=String(new FormData(form).get('topic')||'Genel');data.append('topic',topic);
@@ -314,8 +314,8 @@ function bindCoffeeReading(){
    const payload=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(payload.detail||'Falın sıraya alınamadı.');
    const jobs=readCoffeeJobs();jobs.push({id:payload.job_id,token:payload.guest_token||null,topic,userId:session?.user?.id||null,createdAt:new Date().toISOString()});writeCoffeeJobs(jobs);
-   result.innerHTML='<div class="result-card"><strong>Falın sıraya alındı ✦</strong><p>Artık başka sayfalara geçebilirsin. Falın arka planda hazırlanmaya devam edecek; hazır olduğunda haber vereceğiz.</p></div>';
-   notify('Falın güvenle sıraya alındı. Hazır olunca haber vereceğiz.');
+   result.innerHTML='<div class="result-card"><strong>Falın sıraya alındı ✦</strong><p>Başka sayfalara geçebilirsin. Falın en geç 5 dakika içinde hazırlanacak; hazır olduğunda haber vereceğiz.</p></div>';
+   notify('Falın sıraya alındı. En geç 5 dakika içinde hazır olacak; hazır olduğunda haber vereceğiz.');
    pollCoffeeJobs();
   }catch(error){
    result.innerHTML='';const card=document.createElement('div');card.className='result-card';
