@@ -32,6 +32,11 @@ create index if not exists coffee_reading_jobs_queue_idx
 
 alter table public.coffee_reading_jobs enable row level security;
 
+-- The backend uses the service_role key for queue inserts, reads and status updates.
+-- RLS is bypassed by service_role, but PostgreSQL table privileges must still be granted.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.coffee_reading_jobs to service_role;
+
 drop policy if exists "Users can read their own coffee jobs" on public.coffee_reading_jobs;
 create policy "Users can read their own coffee jobs"
   on public.coffee_reading_jobs for select
