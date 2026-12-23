@@ -224,7 +224,7 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
     }
     highlights = {}
     for category, rule in category_rules.items():
-        monthly_scores = []
+        raw_monthly_scores = []
         for month_data in output:
             score = 0.0
             for event in scoring_events_by_month[month_data["month"]]:
@@ -233,8 +233,18 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
                 if event["transit_planet"] in rule["transit"] and (natal_match or house_match):
                     orb_factor = max(0.0, 1.0 - event["orb"] / 5.0)
                     score += aspect_weights.get(event["aspect"], 0.5) * orb_factor
-            monthly_scores.append({"month": month_data["month"], "score": round(score, 2)})
-        best = max(monthly_scores, key=lambda item: item["score"])
+            raw_monthly_scores.append({"month": month_data["month"], "score": score})
+        # Rank using full precision; ties are always resolved in favor of the earlier month.
+        ranked_months = sorted(raw_monthly_scores, key=lambda item: (-item["score"], item["month"]))
+        best = ranked_months[0]
+        top_months = [
+            {"month": item["month"], "score": round(item["score"], 2)}
+            for item in ranked_months[:3] if item["score"] > 0
+        ]
+        monthly_scores = [
+            {"month": item["month"], "score": round(item["score"], 2)}
+            for item in raw_monthly_scores
+        ]
         winning_events = [
             event for event in scoring_events_by_month[best["month"]]
             if event["transit_planet"] in rule["transit"]
@@ -242,11 +252,12 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
                  or event["transit_house"] in rule["houses"]
                  or event["natal_house"] in rule["houses"])
         ] if best["score"] > 0 else []
-        winning_events = sorted(winning_events, key=lambda event: event["orb"])[:3]
+        winning_events = sorted(winning_events, key=lambda event: (event["orb"], event["date"], event["transit_planet"], event["natal_planet"]))[:3]
         highlights[category] = {
             "label": category_labels[category],
             "month": best["month"] if best["score"] > 0 else None,
-            "score": best["score"],
+            "score": round(best["score"], 2),
+            "top_months": top_months,
             "monthly_scores": monthly_scores,
             "reasons": winning_events,
         }
@@ -272,6 +283,8 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
     return {
         "year": 2027,
         "engine": "Swiss Ephemeris 3",
+        "algorithm_version": "2027-forecast-v2",
+        "house_system": "Placidus",
         "months": output,
         "natal_placements": natal_placements,
         "highlights": highlights,
