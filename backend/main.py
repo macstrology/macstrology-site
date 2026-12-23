@@ -120,9 +120,11 @@ def natal_chart(request: ChartRequest) -> dict[str, Any]:
 
     ascendant = zodiac_position(float(ascmc[0]))
     midheaven = zodiac_position(float(ascmc[1]))
+    # Swiss Ephemeris returns cusps[0] as an unused placeholder;
+    # actual houses are stored at indices 1 through 12.
     houses = [
         {"house": index + 1, **zodiac_position(float(cusp))}
-        for index, cusp in enumerate(cusps)
+        for index, cusp in enumerate(cusps[1:13])
     ]
     return {
         "engine": "Swiss Ephemeris 3",
@@ -148,7 +150,8 @@ def personal_forecast_2027(request: YearForecastRequest) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(status_code=422, detail=f"Birth chart calculation failed: {exc}") from exc
 
-    cusp_values = [float(value) % 360 for value in cusps]
+    # Ignore Swiss Ephemeris' unused cusp[0]; use exactly the 12 real house cusps.
+    cusp_values = [float(value) % 360 for value in cusps[1:13]]
 
     def house_for_longitude(longitude: float) -> int:
         position = float(longitude) % 360
