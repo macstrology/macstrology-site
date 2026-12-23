@@ -520,7 +520,7 @@ Fal odağı: """ + topic
     payload = {
         "contents": [{
             "role": "user",
-            "parts": [{"text": prompt + "\\n\\nÇIKTI UZUNLUĞU: En az 5 dolu paragraf ve en az 100 kelime yaz. Sadece selamlama veya giriş yapıp bırakma. Gördüğün izleri ve seçilen fal odağını tamamla; bitmiş, kendi içinde tamamlanan bir yorumla sonlandır."}, *image_parts],
+            "parts": [{"text": prompt + "\n\nÇIKTI UZUNLUĞU: En az 5 dolu paragraf ve en az 100 kelime yaz. Sadece selamlama veya giriş yapıp bırakma. Gördüğün izleri ve seçilen fal odağını tamamla; bitmiş, kendi içinde tamamlanan bir yorumla sonlandır."}, *image_parts],
         }],
         "generationConfig": {"temperature": 0.8, "maxOutputTokens": 2800},
     }
