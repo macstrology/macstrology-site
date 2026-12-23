@@ -546,7 +546,7 @@ Fal odağı: """ + topic
                         data = response.json()
                         candidates = data.get("candidates", [])
                         parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
-                        reading = "\\n\\n".join(
+                        reading = "\n\n".join(
                             part.get("text", "") for part in parts if part.get("text")
                         ).strip()
                         if is_complete_reading(reading):
@@ -598,7 +598,7 @@ Fal odağı: """ + topic
                     fallback_data = fallback_response.json()
                     fallback_text = fallback_data.get("output_text", "").strip()
                     if not fallback_text:
-                        fallback_text = "\\n\\n".join(
+                        fallback_text = "\n\n".join(
                             item.get("text", "")
                             for output in fallback_data.get("output", [])
                             for item in output.get("content", [])
