@@ -36,6 +36,8 @@ alter table public.coffee_reading_jobs enable row level security;
 -- RLS is bypassed by service_role, but PostgreSQL table privileges must still be granted.
 grant usage on schema public to service_role;
 grant select, insert, update, delete on table public.coffee_reading_jobs to service_role;
+-- The worker also writes completed readings into the existing account history table.
+grant insert on table public.coffee_readings to service_role;
 
 drop policy if exists "Users can read their own coffee jobs" on public.coffee_reading_jobs;
 create policy "Users can read their own coffee jobs"
