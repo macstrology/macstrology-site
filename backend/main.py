@@ -511,18 +511,18 @@ YORUMUN MANTIĞI
 
 Fal odağı: """ + topic
     )
-    # Do not accept a greeting or clipped fragment as a completed fortune.
-    MIN_READING_CHARS = 650
+    # Accept a concise but complete fortune; reject only greetings or fragments.
     def is_complete_reading(text: str) -> bool:
         cleaned = (text or "").strip()
-        return len(cleaned) >= MIN_READING_CHARS and len(cleaned.split()) >= 100
+        paragraphs = [p for p in re.split(r"\\n\\s*\\n", cleaned) if p.strip()]
+        return len(paragraphs) >= 2 and len(paragraphs) <= 5 and len(cleaned.split()) >= 40
 
     payload = {
         "contents": [{
             "role": "user",
-            "parts": [{"text": prompt + "\n\nÇIKTI UZUNLUĞU: En az 5 dolu paragraf ve en az 100 kelime yaz. Sadece selamlama veya giriş yapıp bırakma. Gördüğün izleri ve seçilen fal odağını tamamla; bitmiş, kendi içinde tamamlanan bir yorumla sonlandır."}, *image_parts],
+            "parts": [{"text": prompt + "\n\nÇIKTI UZUNLUĞU: 2 ila 5 dolu paragraf yaz. En az 2, en fazla 5 paragraf olsun; 5 paragrafı kesinlikle aşma. Yaklaşık 60-120 kelime yeterlidir. Sadece selamlama veya giriş yapıp bırakma. Fotoğraflarda gerçekten seçilebilen izleri ve kullanıcının seçtiği fal odağını kısa ama tamamlanmış şekilde yorumla. Gereksiz tekrar ve uzun giriş yapma."}, *image_parts],
         }],
-        "generationConfig": {"temperature": 0.8, "maxOutputTokens": 2800},
+        "generationConfig": {"temperature": 0.8, "maxOutputTokens": 1400},
     }
     try:
         response = None
@@ -586,7 +586,7 @@ Fal odağı: """ + topic
                         json={
                             "model": os.getenv("OPENAI_VISION_MODEL", "gpt-5.4-mini"),
                             "input": [{"role": "user", "content": openai_content}],
-                            "max_output_tokens": 2800,
+                            "max_output_tokens": 1400,
                         },
                     )
                 if fallback_response.status_code < 400:
@@ -699,20 +699,12 @@ async def _queue_worker() -> None:
                         filename=item.get("filename", "coffee-photo.jpg"),
                         headers=Headers({"content-type": item.get("content_type", "image/jpeg")}),
                     ))
-                # Enforce a hard five-minute end-to-end job deadline.
-                # Keep model execution below four minutes so queue/database work has headroom.
-                created_at = datetime.fromisoformat(str(job["created_at"]).replace("Z", "+00:00"))
-                elapsed = (datetime.now(timezone.utc) - created_at).total_seconds()
-                remaining = 300.0 - elapsed
-                if remaining <= 0:
-                    raise TimeoutError("Falın 5 dakika içinde tamamlanamadı. Lütfen yeniden dene.")
-                result = await asyncio.wait_for(
-                    coffee_reading(
-                        images=uploads,
-                        image_roles=[item.get("role", "cup_inside") for item in job_images],
-                        topic=job.get("topic", "Genel"),
-                    ),
-                    timeout=min(240.0, remaining),
+                # Never discard a customer's queued fortune because a target time elapsed.
+                # Keep processing in the background until a complete reading is produced.
+                result = await coffee_reading(
+                    images=uploads,
+                    image_roles=[item.get("role", "cup_inside") for item in job_images],
+                    topic=job.get("topic", "Genel"),
                 )
                 await _queue_rest(
                     "PATCH", f"coffee_reading_jobs?id=eq.{job_id}",
@@ -730,8 +722,7 @@ async def _queue_worker() -> None:
                         headers={"Prefer": "return=minimal"},
                     )
             except Exception as exc:
-                error_text = ("Falın 5 dakika içinde tamamlanamadı. Lütfen yeniden dene."
-                              if isinstance(exc, (TimeoutError, asyncio.TimeoutError)) else str(exc)[:500])
+                error_text = str(exc)[:500]
                 await _queue_rest(
                     "PATCH", f"coffee_reading_jobs?id=eq.{job_id}",
                     json={"status": "failed", "error_message": error_text,
