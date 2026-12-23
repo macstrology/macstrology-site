@@ -155,86 +155,133 @@ async function loadMoonJournal(){
  }));
 }
 function bindTarotCards(){
-  const positions=['Geçmişten gelen tema','Şu anki tema','Olası yön'];
-  const majors=[
-    ['Deli','Yeni başlangıçlar, özgürlük ve bilinmeyene adım atma.','Cesaret ile dikkati birlikte taşı; adımını bilinçli seç.'],
-    ['Büyücü','İrade, beceri ve mevcut kaynakları kullanma.','Niyetini somut eyleme dönüştür.'],
-    ['Azize','Sezgi, içsel bilgi ve henüz açığa çıkmamış konular.','Sessizce gözlemle; sezgini gerçeklerle birlikte değerlendir.'],
-    ['İmparatoriçe','Bereket, yaratıcılık, şefkat ve büyüme.','Beslediğin ilişki veya projeye emek ver.'],
-    ['İmparator','Düzen, otorite, sınırlar ve sorumluluk.','Sağlam bir yapı kur ve sınırlarını netleştir.'],
-    ['Başrahip','Gelenek, değerler, eğitim ve rehberlik.','Öğrendiğin bilgiyi kendi değerlerinle tart.'],
-    ['Âşıklar','İlişkiler, uyum ve değerlerle örtüşen seçimler.','Kalbinle aklını aynı masaya oturt.'],
-    ['Savaş Arabası','Kararlılık, irade ve yön tayini.','Dağılmadan hedefe odaklan.'],
-    ['Güç','Şefkat, sabır ve içsel dayanıklılık.','Zorlayıcı olana sakin ama kararlı yaklaş.'],
-    ['Ermiş','İçe dönüş, bilgelik ve kendi cevabını arama.','Dış sesleri azaltıp kendi düşünceni dinle.'],
-    ['Kader Çarkı','Döngüler, değişim ve dönüm noktaları.','Değişen koşullara uyum sağlarken kendi payını gör.'],
-    ['Adalet','Denge, dürüstlük ve sonuçlarla yüzleşme.','Kararlarını gerçekler ve adil ölçütlerle değerlendir.'],
-    ['Asılan Adam','Bekleme, teslimiyet ve bakış açısını değiştirme.','Acele etmeden başka bir açıdan bak.'],
-    ['Ölüm','Kapanış, dönüşüm ve yenilenme.','Yeniye yer açmak için eski döngüyü tamamla.'],
-    ['Denge','Ölçülülük, uyum ve iyileştirici denge.','Aşırılıklardan uzaklaşıp orta yolu bul.'],
-    ['Şeytan','Bağımlılıklar, arzular ve sınırlayıcı bağlar.','Seni tutan döngünün gücünü ve kaynağını incele.'],
-    ['Kule','Sarsılan yapılar, ani fark ediş ve hakikat.','Gerçekle yüzleşip daha sağlam bir temel kur.'],
-    ['Yıldız','Umut, ilham ve ruhsal yenilenme.','İyileşmeye ve umut veren hedeflere alan aç.'],
-    ['Ay','Belirsizlik, bilinçaltı ve yanılsamalar.','Korku ile sezgiyi ayır; henüz net olmayanı zorlamadan incele.'],
-    ['Güneş','Açıklık, canlılık, başarı ve neşe.','Kendini görünür kıl ve iyi olanı sahiplen.'],
-    ['Mahkeme','Uyanış, muhasebe ve geçmişi geride bırakma.','Deneyimlerinden ders çıkararak yeni bir karar ver.'],
-    ['Dünya','Tamamlanma, bütünlük ve başarıyla kapanan döngü.','Tamamladıklarını takdir et ve yeni aşamaya hazırlan.']
-  ];
-  const suits=[['Değnek','irade, tutku, yaratıcılık ve girişim'],['Kupa','duygular, aşk, bağlar ve sezgiler'],['Kılıç','zihin, iletişim, çatışma ve kararlar'],['Tılsım','iş, para, beden ve maddi dünya']];
-  const ranks=['As','İki','Üç','Dört','Beş','Altı','Yedi','Sekiz','Dokuz','On','Uşak','Şövalye','Kraliçe','Kral'];
-  const deck=[...majors.map(([name,meaning,advice])=>({name,meaning,advice})),...suits.flatMap(([suit,theme])=>ranks.map((rank,index)=>({name:rank+' '+suit,meaning:theme+' alanında '+(['yeni bir kapı','denge ve seçim','iş birliği','istikrar','gerilim','uyum','sabır ve sınav','hareket ve ustalık','olgunlaşma','tamamlanma','öğrenme','kararlı ilerleme','olgun sezgi','sorumluluk ve liderlik'][index])+' temasını taşır.',advice:'Bu temanın hayatındaki karşılığını ve senden istediği bilinçli adımı düşün.'})))];
-  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
-  const drawn=[];
-  document.querySelectorAll('.tarot-card').forEach((button)=>{
-    button.addEventListener('click',()=>{
-      if(button.disabled||drawn.length>=3)return;
-      const topic=modalBody.querySelector('#tarotTopic')?.value||'Genel';
-      const question=modalBody.querySelector('#tarotQuestion')?.value.trim()||'';
-      const card=deck[Number(button.dataset.deckIndex)];
-      if(!card)return;
-      drawn.push(card);
-      button.disabled=true;
-      button.querySelector('span').textContent='✧';
-      button.querySelector('b').textContent=card.name;
-      button.querySelector('small').textContent='Seçildi';
-      button.classList.add('is-selected');
-      const status=modalBody.querySelector('#tarotPickStatus');
-      if(status)status.textContent=drawn.length+'/3 kart seçildi'+(drawn.length<3?' · Sıradaki: '+positions[drawn.length]:' · Açılım tamamlandı');
-      const result=document.createElement('div');result.className='result-card tarot-reading-card';
-      const positionIndex=drawn.length-1;
-      const label=document.createElement('span');label.textContent=positions[positionIndex];
-      const title=document.createElement('strong');title.textContent=card.name;
-      const meaning=document.createElement('p');meaning.textContent=card.meaning;
-      const positionText=[
-       'Bu kart, geçmişten bugüne taşıdığın deneyimlerin ve şu anki niyetini etkileyen eski bir temanın altını çiziyor. Burada önemli olan yalnızca ne yaşandığı değil, o deneyimin sende bıraktığı düşünce ve duygular. Bu izi fark ettiğinde bugünkü seçimini daha berrak değerlendirebilirsin.',
-       'Bu kart açılımın merkezinde duruyor; şu anda enerjini, dikkatini veya duygularını en çok meşgul eden noktaya işaret ediyor. Kartın anlattığı tema, soruna hangi pencereden baktığını ve hangi konuda netleşmeye ihtiyaç duyduğunu düşünmen için bir davet. Kendine karşı dürüst olman burada özellikle önemli.',
-       'Bu kart kesinleşmiş bir gelecek haberi değil; mevcut eğilimler sürerse önünde belirebilecek olası yönü ve değerlendirebileceğin seçeneği simgeliyor. Süreci değiştirebilecek kararların hâlâ senin elinde. Kartın mesajını bir hüküm gibi değil, önündeki ihtimalleri tartmana yardımcı olan sembolik bir işaret gibi oku.'
-      ][positionIndex];
-      const detail=document.createElement('p');detail.textContent=positionText;
-      const topicText={
-       'Aşk ve ilişkiler':'Aşk ve ilişkiler açısından bu tema; karşılıklı emek, açık iletişim, duygusal ihtiyaçlar ve sınırlar üzerinden okunabilir. Karşındaki kişinin ne düşündüğünü kesin olarak bildiğimizi varsaymadan, senin bu ilişkide neye ihtiyaç duyduğuna ve hangi davranışların sana iyi geldiğine bak.',
-       'İş ve kariyer':'İş ve kariyer açısından bu tema; hedeflerin, sorumlulukların, görünür olma biçimin ve önündeki seçeneklerle bağlantılı. Yalnızca sonucu beklemek yerine hangi becerini öne çıkarabileceğini ve hangi somut adımın kontrolünde olduğunu düşün.',
-       'Para ve bereket':'Para ve bereket açısından bu tema; kaynaklarını kullanma biçimin, güven ihtiyacın ve uzun vadeli dengeyle ilgili olabilir. Kartı kesin bir kazanç veya kayıp haberi olarak değil, maddi kararlarını daha bilinçli gözden geçirme fırsatı olarak ele al.',
-       'Kişisel yolculuk':'Kişisel yolculuğun açısından bu tema; kendine verdiğin değer, alışkanlıkların ve değişime ne kadar alan açtığınla ilgili. Başkalarının beklentilerinden önce kendi ihtiyacını duymaya çalış.',
-       'Genel':'Genel yaşamında bu tema; şu sıralar öncelik verdiğin konular, enerjini nereye ayırdığın ve hangi seçeneğin değerlerinle daha çok örtüştüğü üzerine düşünmeni sağlayabilir.'
-      }[topic]||'Bu kartın mesajını kendi yaşamındaki koşullarla birlikte düşün; semboller tek başına kesin bir sonuç söylemez.';
-      const advice=document.createElement('p');advice.textContent='Kartın sana küçük hatırlatması: '+card.advice+' Bu mesajı günlük hayatında uygulayabileceğin küçük ve gerçekçi bir adıma dönüştürmen, yalnızca sonucu beklemekten daha faydalı olabilir.';
-      const contextual=document.createElement('p');contextual.textContent=topicText;
-      const intention=document.createElement('p');intention.textContent=question?'Niyetine dönüp baktığımızda — “'+question+'” — bu kart sana sorunun tek bir cevabına tutunmak yerine, kendi payını, beklentini ve değiştirebileceğin noktayı ayırt etmeni hatırlatıyor.':'Bu kartı okurken aklında kalan ilk duyguyu not et; bazen açılımın sende uyandırdığı soru, kartın geleneksel anlamı kadar düşündürücü olabilir.';
-      result.append(label,title,meaning,detail,contextual,advice,intention);$('#tarotResult').append(result);
-      if(drawn.length===3){
-        const note=document.createElement('div');note.className='result-card';
-        const summaryTitle=document.createElement('strong');summaryTitle.textContent='Üç kartın ortak mesajı';
-        const summary=document.createElement('p');summary.textContent='Üç kartı birlikte okuduğumuzda geçmişin bugünkü duygularına nasıl zemin hazırladığını, şu anda hangi temanın öne çıktığını ve önünde hangi olasılığın bulunduğunu görüyoruz. '+drawn.map((item,index)=>positions[index]+': '+item.name+' — '+item.meaning).join(' | ')+'. '+(question?'“'+question+'” niyetin için açılımın ortak mesajı, tek bir kesin sonuç beklemek yerine bu üç aşama arasındaki bağı fark etmek ve kendi seçimini bilinçli yapmak.':'Bu açılımın ortak mesajı, geçmişten gelen alışkanlığını fark edip bugünkü ihtiyacını netleştirerek sonraki adımını daha bilinçli seçmek.');
-        const caveat=document.createElement('small');caveat.textContent='Tarot geleneğine dayalı sembolik yorumdur; kesin gelecek bilgisi veya değişmez kader hükmü değildir.';
-        note.append(summaryTitle,summary,caveat);
-        $('#tarotResult').append(note);
-        const again=document.createElement('button');again.className='gold-btn';again.textContent='Yeni açılım yap';again.addEventListener('click',()=>openModule('tarot'));$('#tarotResult').append(again);
-      }
-    });
+ const positions=['Geçmişten gelen tema','Şu anki tema','Olası yön'];
+ const majors=[
+  ['Deli','Yeni bir döngünün eşiğinde olmayı, merakı, özgürlüğü ve henüz bütün ayrıntıları bilinmeyen bir yola adım atmayı anlatır. Bu kart bazen cesur bir başlangıcı, bazen de hazırlıksızca atılan adımın getirdiği dağınıklığı gösterir.','İçindeki yenilik arzusunu küçümseme; ama heyecanla gerçekçi hazırlığı birbirinden ayır.'],
+  ['Büyücü','Elindeki becerileri, bilgiyi, iletişimi ve fırsatları tek bir amaç doğrultusunda birleştirme gücüdür. Beklediğin şeyin yalnızca dışarıdan gelmesini beklemek yerine, sahip olduğun kaynakları nasıl kullanabileceğini hatırlatır. Gölge tarafında ise güzel söz verip eyleme geçmemek veya gücü dağınık kullanmak vardır.','Niyetini somutlaştır; hangi becerini, bağlantını veya imkânını bugün harekete geçirebileceğini belirle.'],
+  ['Azize','Henüz görünür olmayan bilgiyi, sezgiyi, içe dönük gözlemi ve aceleyle açıklığa kavuşturulamayan konuları temsil eder. Her şeyin hemen söylenmediği, bazı cevapların sessizlikte ve dikkatli gözlemde belirdiği bir dönem olabilir. Bu kart kanıtsız şüpheyi değil, sezgiyi gerçeklerle birlikte tartmayı önerir.','Acele hüküm verme; bilmediğin şeyi biliyormuş gibi doldurmak yerine gözlemle ve doğru soruları sor.'],
+  ['İmparatoriçe','Üretkenlik, bereket, yaratıcılık, bakım verme ve bir şeyin kök salıp büyümesiyle ilgilidir. İlişkide şefkat ve yakınlığı, işte yaratıcı üretimi, kişisel yaşamda kendine iyi bakmayı vurgulayabilir. Gölge tarafında başkalarını beslerken kendi ihtiyaçlarını ihmal etmek veya aşırı konfor alanında kalmak bulunur.','Emek verdiğin şeyi besle; ama bakım verirken kendi enerjini ve sınırlarını da koru.'],
+  ['İmparator','Düzen kurma, sorumluluk alma, sınır çizme, otorite ve sağlam yapı oluşturma arketipidir. Belirsizliği azaltmak için plan, disiplin ve net karar gerektiğini anlatır. Bazen güçlü bir yönetici figürünü, bazen de kişinin kendi hayatının yönetimini eline almasını simgeler. Katılaşma ve kontrol etme ihtiyacı gölge yönüdür.','Kurallarını ve önceliklerini belirle; sağlam dur ama değişen koşullara uyum gösterecek esnekliği kaybetme.'],
+  ['Başrahip','Eğitim, gelenek, kurumlar, etik değerler, öğretmenler ve ortak kabul gören yöntemlerle ilgilidir. Bir ustadan öğrenmek, resmî bir süreçten geçmek veya kendi inançlarını sorgulayıp sağlam bir ilke oluşturmak gündeme gelebilir. Körü körüne uyum sağlamak yerine, öğrendiğini kendi değer süzgecinden geçirmek önemlidir.','Rehberlik almaktan çekinme; fakat başkasının doğrusu ile kendi değerlerinin gerçekten örtüşüp örtüşmediğini sorgula.'],
+  ['Âşıklar','Yalnızca romantik aşkı değil, güçlü bağları, karşılıklı açıklığı ve değerlerinle uyumlu bir seçim yapmayı anlatır. İki seçenek arasında kalmak, bir ilişkide dürüst bir konuşma yapmak veya kalp ile akıl arasında bütünlük kurmak bu kartın alanıdır. Uyum, ancak iki tarafın da özgür ve dürüst tercihiyle gelişir.','Seçimini korkudan ya da yalnız kalma kaygısından değil, gerçekten önem verdiğin değerlerden hareketle yap.'],
+  ['Savaş Arabası','Kararlılık, yön tayini, irade ve birbirine zıt güçleri aynı hedefe doğru yönetme becerisidir. Önünde engeller olsa da dağılmadan ilerleme potansiyelini gösterir. Ancak hız tek başına başarı değildir; kontrolsüz acele, inat veya her şeyi tek başına yapma çabası yorabilir.','Hedefini netleştir, enerjini dağıtan şeyleri azalt ve ilerlemeni düzenli adımlarla ölç.'],
+  ['Güç','Baskı kurmadan etkili olmayı, sabrı, öz denetimi, şefkati ve içsel dayanıklılığı simgeler. Zor bir durumla mücadele ederken sertleşmek yerine sakin kalabilme becerisini vurgular. Bu kart zayıflık değil, duygularını tanıyıp onları yönetebilme gücüdür.','Kendine ve başkalarına karşı nazik ama kararlı ol; sabır gösterirken sınırlarını da koru.'],
+  ['Ermiş','İçe dönüş, yalnız kalarak düşünme, deneyimden doğan bilgelik ve kendi cevabını arama dönemidir. Dışarıdan gelen sesler çoğaldığında kendi önceliklerini duymak zorlaşabilir. Ermiş geri çekilmeyi sonsuz bir bekleyişe çevirmemeyi de hatırlatır: düşün, öğren ve sonra yeniden adım at.','Biraz mesafe kazan; fakat düşünmeyi eylemin yerine koyma.'],
+  ['Kader Çarkı','Döngülerin değişmesini, beklenmedik gelişmeleri, zamanlamayı ve kontrolümüz dışındaki koşulları temsil eder. Bir dönemin kapanıp başka bir dönemin açılması mümkündür; ancak kart tek başına şans garantisi vermez. Değişen koşullara nasıl karşılık verdiğin belirleyicidir.','Değişimi fark et, fırsatları değerlendir ve kontrol edemediğin şeyler yerine vereceğin tepkiye odaklan.'],
+  ['Adalet','Dürüstlük, denge, hakkaniyet, kararların sonuçları ve somut gerçeklerle yüzleşmekle ilgilidir. Sözlerden çok kanıtların, niyetlerden çok tutarlı davranışların önemini vurgular. Resmî işler, sözleşmeler veya değerlendirme süreçleri de gündeme gelebilir.','Bilgiyi dikkatle topla; karar verirken hem kendine hem başkalarına adil davran.'],
+  ['Asılan Adam','Bekleme, gönüllü duraklama, fedakârlığın sınırları ve olaya başka açıdan bakma ihtiyacıdır. İlerleme durmuş gibi görünse de bu ara dönem, neyin gerçekten gerekli olduğunu anlamaya yarayabilir. Sürekli kendinden vazgeçmek veya kararsızlığı uzatmak ise kartın gölge tarafıdır.','Zorlayarak sonuç almaya çalışma; bakış açını değiştir ve bekleyişin sana ne öğrettiğini sorgula.'],
+  ['Ölüm','Fiziksel ölümü değil, tamamlanmış bir dönemi, köklü değişimi ve artık işlevini yitirmiş bir kalıbı geride bırakmayı simgeler. Bir kapı kapanırken yeni bir düzen için yer açılır. Değişim her zaman kolay değildir; ama eski biçimi korumaya çalışmak da enerjiyi tüketebilir.','Biteni inkâr etme; vedalaşman gereken alışkanlığı veya beklentiyi fark edip dönüşüme alan aç.'],
+  ['Denge','Farklı ihtiyaçları uyumlu biçimde bir araya getirmeyi, ölçülülüğü, sabrı ve aşırılıklardan uzaklaşmayı anlatır. İyileşme çoğu zaman tek bir büyük hamleden değil, sürdürülebilir küçük ayarlamalardan gelir. İlişkilerde uzlaşma, işte iş-yaşam dengesi ve duygularda sakinleşme temalarını taşıyabilir.','Acele etmeden orta yolu kur; sana iyi gelen ritmi küçük ama devamlı adımlarla oluştur.'],
+  ['Şeytan','Bağımlılık yapan döngüler, takıntılar, güç mücadeleleri, aşırı bağlılık ve özgürlüğü daraltan arzularla ilgilidir. Bu kart kötü bir kader ilan etmez; hangi bağın seçim alanını daralttığını dürüstçe görmeye çağırır. Maddi veya duygusal bir alışkanlık, korku ya da onay ihtiyacı öne çıkabilir.','Seni bağlayan şeyin gerçek gücünü incele; kontrolü geri almak için küçük ve uygulanabilir bir sınır koy.'],
+  ['Kule','Sağlam sanılan bir yapının çatlamasını, beklenmedik fark edişi ve gerçeğin saklanamaz hâle gelmesini anlatır. Sarsıcı olabilir; fakat bazen zaten dayanıksız olanı görünür kılar. Her ani değişim felaket değildir; önemli olan yıkılanın yerine daha dürüst ve sağlam bir temel kurmaktır.','Gerçekleri erteleme; önce neyin artık işlemediğini kabul et, sonra acele etmeden yeniden yapılandır.'],
+  ['Yıldız','Umut, ilham, iyileşme, kendine yeniden güvenme ve uzun vadeli hedeflere bağlanma kartıdır. Zorlu bir dönemin ardından nefes alma ve geleceğe daha açık bakma hissi getirebilir. Yıldız pasif bekleyiş değil, umudu besleyen düzenli çabayı da anlatır.','İyileşmeye zaman tanı; sana ilham veren hedefe küçük ama istikrarlı adımlarla yaklaş.'],
+  ['Ay','Belirsizlik, güçlü duygular, bilinçaltı, sezgiler ve gerçeğin henüz tam seçilemediği durumlarla ilgilidir. Kaygı bazen sezgi gibi hissedilebilir; bu yüzden eksik bilgiyi korkuyla tamamlamamak gerekir. Rüyalar, belirsiz iletişim veya karışık işaretler gündeme gelebilir.','Netleşmeyen konuda kesin hüküm verme; sezgini dinle ama doğrulanabilir bilgi aramayı sürdür.'],
+  ['Güneş','Açıklık, canlılık, görünür başarı, neşe ve özgüvenin güçlenmesini temsil eder. Emeklerin fark edilmesi, içten iletişim ve bir konunun daha anlaşılır hâle gelmesiyle ilişkilidir. Yine de olumlu enerji, hiçbir çaba göstermeden her şeyin kusursuz olacağı anlamına gelmez.','Başarını küçümseme; görünür olmaktan çekinme ve iyi giden şeyleri büyütmeye devam et.'],
+  ['Mahkeme','Uyanış, geçmiş deneyimleri değerlendirme, çağrını duyma ve önemli bir kararı ertelemeden ele alma zamanıdır. Eski bir konunun yeniden gündeme gelmesi, geçmişle hesaplaşma veya yeni bir yön seçme ihtimali taşır. Amaç kendini yargılamak değil, öğrendiklerini kullanarak daha bilinçli ilerlemektir.','Geçmişten ders çıkar; suçlulukta kalmak yerine bugün verebileceğin olgun karara yönel.'],
+  ['Dünya','Bir döngünün tamamlanması, bütünlük, ustalık ve uzun süredir emek verilen bir işin sonuçlanmasıyla ilgilidir. Mezuniyet, proje bitişi, önemli bir eşiği aşma veya yeni bir seviyeye geçişi simgeleyebilir. Tamamlanma aynı zamanda yeni bir yolculuğun başlangıcıdır.','Emeğinin karşılığını gör ve tamamladığın aşamayı sahiplen; ardından yeni hedefini bilinçle seç.']
+ ];
+ const suits=[
+  {name:'Değnek',theme:'tutku, girişim, yaratıcılık, cesaret ve kariyer hamleleri',area:{'Aşk ve ilişkiler':'çekim, ilişkinin canlılığı ve ortak heyecan','İş ve kariyer':'inisiyatif, proje, girişim, liderlik ve görünürlük','Para ve bereket':'kazanç yaratmak için harekete geçme ve risk yönetimi','Kişisel yolculuk':'motivasyon, cesaret ve kendini ortaya koyma'}},
+  {name:'Kupa',theme:'duygular, aşk, bağlar, empati ve sezgiler',area:{'Aşk ve ilişkiler':'duygusal yakınlık, karşılıklılık ve kalpten iletişim','İş ve kariyer':'iş tatmini, ekip uyumu ve yaptığın işle bağ kurma','Para ve bereket':'duygusal harcamalar ve maddi güven ihtiyacı','Kişisel yolculuk':'duygusal ihtiyaçları tanımak ve kendine şefkat'}},
+  {name:'Kılıç',theme:'zihin, iletişim, kararlar, mücadele ve gerçeği ayırt etmek',area:{'Aşk ve ilişkiler':'açık konuşma, yanlış anlaşılmalar ve zihinsel mesafe','İş ve kariyer':'mülakat, analiz, rekabet, karar ve net iletişim','Para ve bereket':'bütçe kararı, sözleşme ve dikkatli değerlendirme','Kişisel yolculuk':'kaygılı düşünce kalıpları ve zihinsel berraklık'}},
+  {name:'Tılsım',theme:'iş, para, eğitim, beden, güvenlik ve somut sonuçlar',area:{'Aşk ve ilişkiler':'güven, sadakat, istikrar ve ilişkinin günlük emeği','İş ve kariyer':'iş fırsatı, beceri, eğitim, maddi karşılık ve kalıcı düzen','Para ve bereket':'birikim, kaynak yönetimi ve uzun vadeli güven','Kişisel yolculuk':'özdeğer, bedenle bağ ve sürdürülebilir alışkanlıklar'}}
+ ];
+ const ranks=[
+  ['As','tohum niteliğinde yeni fırsat, başlangıç ve potansiyel','Önüne yeni bir imkân çıkarsa onu büyütmek için ilk somut adımı at.'],
+  ['İki','denge kurma, seçenekleri tartma ve öncelik belirleme','İki ihtimali karşılaştır; kararını yalnızca kısa vadeli rahatlığa göre verme.'],
+  ['Üç','iş birliği, öğrenme, ekip çalışması ve ilk görünür ilerleme','Destek almaya açık ol; ortak emek ve geri bildirim süreci güçlendirebilir.'],
+  ['Dört','istikrar, temel oluşturma, güven ve mevcut düzeni koruma','Kurduklarını sağlamlaştır; rahatlık alanının seni durağanlaştırmasına izin verme.'],
+  ['Beş','gerilim, rekabet, eksiklik hissi veya fikir ayrılığı','Her mücadeleye girmek zorunda değilsin; asıl ihtiyacını belirleyip enerjini koru.'],
+  ['Altı','karşılıklılık, paylaşım, destek ve daha dengeli alışveriş','Alıp vermedeki dengeyi gözden geçir; yardım istemeyi veya sınır koymayı değerlendir.'],
+  ['Yedi','sabır, sınanma, strateji ve sonuçları gözden geçirme','Hemen sonuç bekleme; ilerlemeni ölç ve gerekiyorsa yöntemini değiştir.'],
+  ['Sekiz','hareket, tekrar, disiplin ve beceride ustalaşma','Düzenli çalışma ve odak, dağınık çabadan daha çok sonuç getirebilir.'],
+  ['Dokuz','olgunlaşma, kişisel kazanım ve son aşamaya yaklaşma','Elde ettiğin ilerlemeyi fark et; son adım öncesinde kaynaklarını iyi yönet.'],
+  ['On','bir döngünün tamamlanması, sonuç ve yeni sorumluluk','Tamamlanan süreci değerlendir; başarıyı sürdürülebilir bir düzene dönüştür.'],
+  ['Uşak','merak, haber, başlangıç düzeyinde öğrenme ve keşif','Yeni bilgiye açık ol; acemi olmaktan çekinmeden soru sor ve dene.'],
+  ['Şövalye','hareket, hedefe yönelme ve güçlü motivasyon','İstekli ol ama aceleci davranma; hızını koşullara göre ayarla.'],
+  ['Kraliçe','olgunlaşmış nitelik, sezgisel ustalık, öz güven ve üretkenlik','Bu alanda kendi değerini bil; hem alıcı hem verici olmayı dengede tut.'],
+  ['Kral','yetkinlik, sorumluluk, yönetim ve olgun karar','Kontrolü bilinçle üstlen; deneyimini somut ve adil bir karara dönüştür.']
+ ];
+ const deck=majors.map(([name,meaning,advice])=>({name,meaning,advice,major:true}));
+ suits.forEach(suit=>ranks.forEach((rank,index)=>deck.push({name:rank[0]+' '+suit.name,meaning:suit.theme+' alanında '+rank[1]+'.',advice:rank[2],suit:suit.name,rank:rank[0],suitTheme:suit.theme,area:suit.area})));
+ for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+ const topic=modalBody.querySelector('#tarotTopic');
+ const questionField=modalBody.querySelector('#tarotQuestion');
+ const resultRoot=$('#tarotResult');
+ const drawn=[];
+ const topicLens={
+  'Aşk ve ilişkiler':'Bu açılımı ilişkilerde karşılıklılık, güven, iletişim ve duygusal ihtiyaçlar açısından okuyorum. Kartlar başka bir kişinin zihnini kesin olarak göstermez; senin gözlemleyebileceğin davranışları ve kendi seçim alanını anlamana yardım eder.',
+  'İş ve kariyer':'Bu açılımı mesleki yön, başvuru ve fırsatlar, becerilerini görünür kılma, iş ortamı ve maddi karşılık açısından okuyorum. Kartlar kesin işe giriş tarihi vermez; hangi koşulları güçlendirmen gerektiğini ve fırsata nasıl hazırlanabileceğini düşündürür.',
+  'Para ve bereket':'Bu açılımı gelir-gider dengesi, kaynak yönetimi, güvenlik ve maddi kararlar açısından ele alıyorum. Kartlar garanti kazanç veya kayıp haberi değildir; daha bilinçli karar vermen için sembolik bir çerçeve sunar.',
+  'Kişisel yolculuk':'Bu açılımı özdeğer, sınırlar, alışkanlıklar, cesaret ve değişim ihtiyacı üzerinden yorumluyorum. Burada asıl mesele dışarıdan gelecek onaydan çok kendi ihtiyaçlarını tanıman.',
+  'Genel':'Bu açılımı yaşamındaki öncelikler, değişen koşullar, ilişkiler ve kendi karar alanın arasında denge kurma çerçevesinde okuyorum.'
+ };
+ function cardForTopic(card,selectedTopic){
+  if(card.major)return card.meaning;
+  return (card.area[selectedTopic]||card.suitTheme)+' açısından '+card.meaning;
+ }
+ function positionReading(card,index,selectedTopic,userQuestion){
+  const lens=topicLens[selectedTopic]||topicLens.Genel;
+  const area=cardForTopic(card,selectedTopic);
+  const positionLead=[
+   'Geçmiş konumunda bu kart, bugünkü noktaya gelirken etkisini taşıdığın deneyimi veya alışkanlığı anlatıyor.',
+   'Şimdiki konumunda kart, şu anda içinde bulunduğun ana temayı ve dikkatini vermen gereken yeri gösteriyor.',
+   'Olası yön konumunda kart, bugünkü eğilimler ve seçimlerin devam ederse gelişebilecek ihtimali anlatıyor; değişmez bir gelecek hükmü değil.'
+  ][index];
+  let text=positionLead+' '+area+' ';
+  if(card.major)text+=card.advice;
+  else text+=card.advice;
+  if(userQuestion){
+   text+=' Sorduğun “'+userQuestion+'” sorusuyla bağlantısı şu: kartı doğrudan ve kesin bir evet-hayır cevabı gibi değil, sorunun içindeki koşulları görünür kılan bir işaret olarak okuyorum. '+(selectedTopic==='İş ve kariyer'?'Burada özellikle hazırlık, becerini gösterme, doğru fırsata yönelme ve süreci takip etme payın önemli.':selectedTopic==='Aşk ve ilişkiler'?'Burada özellikle sözlerden çok tutarlı davranışlara, karşılıklı emeğe ve kendi duygusal sınırlarına bakmanı öneriyor.':selectedTopic==='Para ve bereket'?'Burada özellikle bütçe, risk ve uzun vadeli güvenliği birlikte düşünmek önemli.':'Bu soruda kendi ihtiyacını, kontrol edebildiğin adımları ve henüz netleşmemiş koşulları birbirinden ayırman önemli.');
+  }else{
+   text+=' '+lens;
+  }
+  return text;
+ }
+ document.querySelectorAll('.tarot-card').forEach(button=>{
+  button.addEventListener('click',()=>{
+   if(button.disabled||drawn.length>=3)return;
+   const selectedTopic=topic?.value||'Genel';
+   const userQuestion=questionField?.value.trim()||'';
+   const card=deck[Number(button.dataset.deckIndex)];
+   if(!card)return;
+   drawn.push(card);button.disabled=true;
+   button.querySelector('span').textContent='✧';button.querySelector('b').textContent=card.name;button.querySelector('small').textContent='Seçildi';button.classList.add('is-selected');
+   const status=modalBody.querySelector('#tarotPickStatus');
+   if(status)status.textContent=drawn.length+'/3 kart seçildi'+(drawn.length<3?' · Sıradaki: '+positions[drawn.length]:' · Açılım tamamlandı');
+   const result=document.createElement('article');result.className='result-card tarot-reading-card';
+   const label=document.createElement('span');label.textContent=positions[drawn.length-1];
+   const title=document.createElement('strong');title.textContent=card.name;
+   const meaning=document.createElement('p');meaning.textContent=cardForTopic(card,selectedTopic);
+   const detail=document.createElement('p');detail.textContent=positionReading(card,drawn.length-1,selectedTopic,userQuestion);
+   result.append(label,title,meaning,detail);resultRoot.append(result);
+   if(drawn.length===3){
+    const note=document.createElement('section');note.className='result-card tarot-summary';
+    const summaryTitle=document.createElement('strong');summaryTitle.textContent='Açılımının özeti';
+    const summary=document.createElement('p');
+    const past=drawn[0],present=drawn[1],future=drawn[2];
+    let synthesis='Üç kartın hikâyesi birbirini tamamlıyor: '+past.name+' geçmişten gelen zemini, '+present.name+' bugünkü ana meseleyi, '+future.name+' ise bu sürecin hangi yöne evrilebileceğini anlatıyor. ';
+    synthesis+='Geçmişteki temayı fark edip bugünkü tavrını bilinçli biçimde değiştirdiğinde, olası yönü de dönüştürme gücün var. ';
+    synthesis+=userQuestion?'Soruna özel yanıtım (“'+userQuestion+'”): ':'Bu açılımın sana bıraktığı ana mesaj: ';
+    if(userQuestion){
+     synthesis+=selectedTopic==='İş ve kariyer'
+      ? 'Kartlar kesin bir tarih veya garanti edilmiş sonuç söylemiyor. Ancak bu üçlü, geçmişten taşıdığın deneyimi ve tereddüdü geride bırakıp şu anda becerini daha görünür kılman, başvurularını seçici ve düzenli yürütmen, yeni bağlantılara açık olman gerektiğini vurguluyor. İstediğin işe yaklaşmanı sağlayacak şey yalnızca beklemek değil; hazırlık, doğru fırsat ve istikrarlı takip. Olası yön kartı bu çabanın hangi niteliği güçlendirebileceğini gösteriyor, sonucu senin yerine belirlemiyor.'
+      : selectedTopic==='Aşk ve ilişkiler'
+      ? 'Bu üçlü sana karşı tarafın ne düşündüğünü kesin olarak söylemez; ilişkinin geçmişten taşıdığı dinamiği, bugün ihtiyaç duyduğun açıklığı ve bundan sonra hangi davranışların sana iyi geleceğini gösterir. Sözlerden çok tutarlılığa, karşılıklı emeğe ve sınırlarına bak. Bir bağın ilerlemesi iki kişinin de açık ve istekli olmasına bağlı.'
+      : selectedTopic==='Para ve bereket'
+      ? 'Kartlar kesin bir kazanç veya kayıp vadetmiyor. Maddi konularda acele karar yerine plan, kaynaklarını tanıma ve sürdürülebilir adımlar öne çıkıyor. Riskleri görerek ilerlersen seçeneklerini daha sağlam değerlendirebilirsin.'
+      : 'Kartların ortak mesajı, sorunun sonucunu tek bir işarete bağlamadan geçmişten gelen kalıbı fark etmek, bugünkü seçimini netleştirmek ve kontrolündeki adımı atmaktır. Henüz belli olmayan koşullara alan bırakırken kendi gücünü de küçümseme.';
+    }else{
+     synthesis+='Önce seni buraya getiren alışkanlığı ve deneyimi anla; sonra bugünkü ihtiyacını dürüstçe belirle. Son kart bir kader hükmü değil, mevcut tutumunla şekillenebilecek olası yönü gösteriyor. Bu nedenle açılımın en güçlü tavsiyesi, farkındalığı somut bir karara dönüştürmen.';
+    }
+    const lens=document.createElement('p');lens.textContent=topicLens[selectedTopic]||topicLens.Genel;
+    const caveat=document.createElement('small');caveat.textContent='Tarotun geleneksel sembolizmine dayalı yorumdur; kesin gelecek bilgisi veya değişmez kader hükmü değildir.';
+    note.append(summaryTitle,summary,lens,caveat);resultRoot.append(note);
+    const again=document.createElement('button');again.className='gold-btn';again.textContent='Yeni açılım yap';again.addEventListener('click',()=>openModule('tarot'));resultRoot.append(again);
+   }
   });
+ });
 }
-
 const COFFEE_JOBS_KEY='macstrology_coffee_jobs_v1';
 function readCoffeeJobs(){
  try{return JSON.parse(localStorage.getItem(COFFEE_JOBS_KEY)||'[]');}catch(_){return [];}
