@@ -528,30 +528,7 @@ async function bindForecast2027(){
    Karşıt:'Bu açı iki farklı ihtiyacı karşı karşıya getirebilir. Bir tarafı seçmektense ikisine de yer açacak bir denge kurmayı deneyebilirsin.'
   };
   const monthNames=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-  let highlights=payload.highlights||{};
-  // Backward-compatible fallback: if Render is still serving an older backend,
-  // derive the summary from the monthly events already returned by that API.
-  if(!Object.keys(highlights).length){
-   const rules={
-    career:{natal:['Sun','Mars','Jupiter','Saturn'],transit:['Jupiter','Saturn','Uranus','Pluto']},
-    love:{natal:['Venus','Moon'],transit:['Jupiter','Saturn','Uranus','Neptune','Pluto']},
-    money:{natal:['Venus','Jupiter','Saturn'],transit:['Jupiter','Saturn','Uranus','Pluto']},
-    personal:{natal:['Sun','Moon'],transit:['Jupiter','Saturn','Uranus','Neptune','Pluto']}
-   };
-   const weights={Üçgen:1,Altmışlık:.9,Kavuşum:.85,Karşıt:.65,Kare:.6};
-   highlights={};
-   Object.entries(rules).forEach(([key,rule])=>{
-    const scores=(payload.months||[]).map(month=>{
-     const score=(month.events||[]).reduce((sum,event)=>{
-      if(!rule.natal.includes(event.natal_planet)||!rule.transit.includes(event.transit_planet))return sum;
-      return sum+(weights[event.aspect]||.5)*Math.max(0,1-Number(event.orb)/5);
-     },0);
-     return {month:month.month,score:Number(score.toFixed(2))};
-    });
-    const best=scores.reduce((a,b)=>b.score>a.score?b:a,{month:null,score:0});
-    highlights[key]={month:best.score>0?best.month:null,score:best.score,monthly_scores:scores};
-   });
-  }
+  const highlights=payload.highlights||{};
   const highlightMeta=[
    {key:'career',title:'Kariyer zirvesi',icon:'✦'},
    {key:'love',title:'Aşk ve ilişkiler',icon:'♡'},
@@ -561,8 +538,9 @@ async function bindForecast2027(){
   const highlightCards=highlightMeta.map(item=>{
    const data=highlights[item.key]||{};
    const month=data.month?monthNames[data.month-1]:'Belirgin dönem yok';
+   const ranked=(data.top_months||[]).map(item=>monthNames[item.month-1]+' ('+Number(item.score).toFixed(2)+')').join(' · ');
    const detail=data.month
-    ? 'Bu ayın neden öne çıktığını doğum haritandaki gezegen ve ev bağlantılarında görebilirsin.'
+    ? 'Öne çıkan ilk üç dönem: '+(ranked||month)+'. Puanlar bu algoritma sürümündeki sembolik astrolojik eşleşmeleri gösterir.'
     : 'Bu kategori için seçilen göstergelerde belirgin bir ay öne çıkmadı.';
    const reasons=(data.reasons||[]).map(event=>{
     const transitName=names[event.transit_planet]||event.transit_planet;
