@@ -514,7 +514,7 @@ Fal odağı: """ + topic
     # Accept a concise but complete fortune; reject only greetings or fragments.
     def is_complete_reading(text: str) -> bool:
         cleaned = (text or "").strip()
-        paragraphs = [p for p in re.split(r"\\n\\s*\\n", cleaned) if p.strip()]
+        paragraphs = [p for p in re.split(r"\n\s*\n", cleaned) if p.strip()]
         return len(paragraphs) >= 2 and len(paragraphs) <= 5 and len(cleaned.split()) >= 40
 
     payload = {
@@ -529,9 +529,9 @@ Fal odağı: """ + topic
         retryable_statuses = {429, 500, 502, 503, 504}
         models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
         last_detail = "Kahve falı servisi şu anda yoğun."
-        async with httpx.AsyncClient(timeout=90.0) as client:
+        async with httpx.AsyncClient(timeout=65.0) as client:
             for model_index, model_name in enumerate(models):
-                for attempt in range(2):
+                for attempt in range(1):
                     response = await client.post(
                         f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
                         headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
@@ -561,7 +561,7 @@ Fal odağı: """ + topic
                     if response.status_code not in retryable_statuses:
                         break
                     if attempt == 0:
-                        await asyncio.sleep(2)
+                        await asyncio.sleep(0.5)
                 # If primary model is unavailable, try the supported Flash-Lite fallback.
         # Secondary vision provider: used only when Gemini cannot serve the request.
         openai_key = os.getenv("OPENAI_API_KEY")
@@ -579,7 +579,7 @@ Fal odağı: """ + topic
                     "detail": "high",
                 })
             try:
-                async with httpx.AsyncClient(timeout=90.0) as client:
+                async with httpx.AsyncClient(timeout=65.0) as client:
                     fallback_response = await client.post(
                         "https://api.openai.com/v1/responses",
                         headers={"Authorization": f"Bearer {openai_key}", "Content-Type": "application/json"},
