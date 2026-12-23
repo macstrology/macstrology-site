@@ -699,10 +699,20 @@ async def _queue_worker() -> None:
                         filename=item.get("filename", "coffee-photo.jpg"),
                         headers=Headers({"content-type": item.get("content_type", "image/jpeg")}),
                     ))
-                result = await coffee_reading(
-                    images=uploads,
-                    image_roles=[item.get("role", "cup_inside") for item in job_images],
-                    topic=job.get("topic", "Genel"),
+                # Enforce a hard five-minute end-to-end job deadline.
+                # Keep model execution below four minutes so queue/database work has headroom.
+                created_at = datetime.fromisoformat(str(job["created_at"]).replace("Z", "+00:00"))
+                elapsed = (datetime.now(timezone.utc) - created_at).total_seconds()
+                remaining = 300.0 - elapsed
+                if remaining <= 0:
+                    raise TimeoutError("Falın 5 dakika içinde tamamlanamadı. Lütfen yeniden dene.")
+                result = await asyncio.wait_for(
+                    coffee_reading(
+                        images=uploads,
+                        image_roles=[item.get("role", "cup_inside") for item in job_images],
+                        topic=job.get("topic", "Genel"),
+                    ),
+                    timeout=min(240.0, remaining),
                 )
                 await _queue_rest(
                     "PATCH", f"coffee_reading_jobs?id=eq.{job_id}",
@@ -720,9 +730,11 @@ async def _queue_worker() -> None:
                         headers={"Prefer": "return=minimal"},
                     )
             except Exception as exc:
+                error_text = ("Falın 5 dakika içinde tamamlanamadı. Lütfen yeniden dene."
+                              if isinstance(exc, (TimeoutError, asyncio.TimeoutError)) else str(exc)[:500])
                 await _queue_rest(
                     "PATCH", f"coffee_reading_jobs?id=eq.{job_id}",
-                    json={"status": "failed", "error_message": str(exc)[:500],
+                    json={"status": "failed", "error_message": error_text,
                           "updated_at": datetime.now(timezone.utc).isoformat()},
                     headers={"Prefer": "return=minimal"},
                 )
