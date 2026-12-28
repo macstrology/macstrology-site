@@ -83,4 +83,4 @@ insert into public.daily_questions (question_text, category) values
 ('Bugün bir astroloji yorumunu kendi deneyiminle karşılaştırdın mı?','astrology'),
 ('Bugün yaşadığın bir olayı farklı bir açıdan değerlendirmene yardımcı olan bir farkındalık yaşadın mı?','astrology'),
 ('Bugün kendini tekrar eden bir davranış döngüsünü fark ettin mi?','astrology')
-on conflict do nothing;
+on conflict (question_text, language) do nothing;
