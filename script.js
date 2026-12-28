@@ -639,8 +639,7 @@ function bindStarChart(){
     ctx.fillStyle='#e9cda9';ctx.font='28px Arial';ctx.fillText('macstrolgy.tr',105,1780);
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob){notify('Kart oluşturulamadı.');return;}
     const file=new File([blob],'macstrology-golge-aynam.png',{type:'image/png'});
-    if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'MACstrology · Gölge Aynam'});return;}catch(err){if(err.name==='AbortError')return;}}
-    const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='macstrology-golge-aynam.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);notify('Hikâye kartın indirildi. Instagram Hikâyeler’den paylaşabilirsin.');
+    const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='macstrology-golge-aynam.png';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);notify('Hikâye kartın PNG olarak indirildi. Instagram Hikâyeler’den paylaşabilirsin.');
    });
    toneControls.append(softBtn,bluntBtn);shadowPanel.append(shadowTitle,shadowHeading,shadowIntro,toneControls,shadowText,shareBtn,shareHint);result.append(shadowPanel);paintTone('soft');
   }catch(error){inlineStatus.textContent=error.message;const card=document.createElement('div');card.className='result-card';const h=document.createElement('strong');h.textContent='Hesaplama tamamlanamadı';const p=document.createElement('p');p.textContent=error.message;card.append(h,p);result.replaceChildren(card);}
@@ -890,7 +889,8 @@ async function loadDailyHoroscopes(){
   if(dateEl) dateEl.textContent='Güncel hesaplama bekleniyor';
 }
 $('#horoscopeSign')?.addEventListener('change',renderDailyHoroscopes);
-loadDailyHoroscopes();
+const horoscopeToggle=$('#horoscopeToggle'),horoscopeContent=$('#horoscopeContent');
+horoscopeToggle?.addEventListener('click',()=>{const opening=horoscopeContent.hidden;horoscopeContent.hidden=!opening;horoscopeToggle.setAttribute('aria-expanded',String(opening));horoscopeToggle.innerHTML=opening?'Burç yorumlarını gizle <span>−</span>':'Burç yorumlarını göster <span>＋</span>';if(opening&&!dailyHoroscopeItems.length)loadDailyHoroscopes();});
 
 
 
@@ -935,4 +935,5 @@ async function loadLiveSky(){
     if(updatedEl) updatedEl.textContent='Astronomik veri bağlantısı yeniden denenecek.';
   }
 }
-loadLiveSky();
+const skyToggle=$('#skyToggle'),skyContent=$('#skyContent');
+skyToggle?.addEventListener('click',()=>{const opening=skyContent.hidden;skyContent.hidden=!opening;skyToggle.setAttribute('aria-expanded',String(opening));skyToggle.innerHTML=opening?'Gezegen hareketlerini gizle <span>−</span>':'Gezegen hareketlerini göster <span>＋</span>';if(opening&&!skyContent.dataset.loaded){skyContent.dataset.loaded='true';loadLiveSky();}});
