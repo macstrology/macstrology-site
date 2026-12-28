@@ -498,6 +498,11 @@ async function saveBirthDetails({birthDate,birthTime,birthCity,latitude,longitud
 }
 function bindStarChart(){
  const form=$('#starForm');
+ if(!form || form.dataset.bound==='true')return;
+ form.dataset.bound='true';
+ const submitButton=form.querySelector('#starSubmit');
+ const inlineStatus=document.createElement('p');inlineStatus.className='form-note';inlineStatus.setAttribute('role','status');inlineStatus.setAttribute('aria-live','polite');submitButton.insertAdjacentElement('afterend',inlineStatus);
+ submitButton.addEventListener('click',()=>{inlineStatus.textContent='Buton çalışıyor; doğum bilgilerin kontrol ediliyor…';});
  if(!currentUser){
   const note=document.createElement('p');note.className='form-note';note.textContent='Doğum bilgilerini hesabına kaydetmek için önce giriş yap.';
   form.before(note);
@@ -510,15 +515,20 @@ function bindStarChart(){
   const localDate=new Date(String(data.get('date'))+'T'+String(data.get('time'))+':00');
   if(!name||!Number.isFinite(latitude)||!Number.isFinite(longitude)||Number.isNaN(localDate.getTime())){notify('Lütfen tüm doğum bilgilerini kontrol et.');return;}
   const button=$('#starSubmit'), result=$('#starResult'), topic=String(data.get('topic'));
-  if(!currentUser){notify('Doğum bilgilerini kaydetmek için önce hesabına giriş yap.');openAuthForm('login');return;}
+  if(!currentUser){
+   inlineStatus.textContent='Hesap oturumu kontrol ediliyor…';
+   try{const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;currentUser=session?.user||null;}
+   catch(sessionError){inlineStatus.textContent='Oturum kontrol edilemedi: '+sessionError.message;return;}
+   if(!currentUser){inlineStatus.textContent='Doğum haritasını kaydetmek için önce giriş yapmalısın.';openAuthForm('login');return;}
+  }
   const cityName=form.elements.city.selectedOptions[0]?.textContent?.trim()||city;
-  button.disabled=true;button.textContent='Bilgilerin kaydediliyor…';
+  button.disabled=true;button.textContent='Bilgilerin kaydediliyor…';inlineStatus.textContent='Doğum bilgilerin hesabına kaydediliyor…';
   try{
    await saveBirthDetails({birthDate:String(data.get('date')),birthTime:String(data.get('time')),birthCity:cityName,latitude,longitude});
   }catch(saveError){
-   notify(saveError.message);button.disabled=false;button.textContent='Doğum haritamı hesapla ✦';return;
+   inlineStatus.textContent=saveError.message;button.disabled=false;button.textContent='Doğum haritamı hesapla ✦';return;
   }
-  button.disabled=true;button.textContent='Haritan hazırlanıyor…';
+  button.disabled=true;button.textContent='Haritan hazırlanıyor…';inlineStatus.textContent='Sunucudan astronomik hesaplama bekleniyor…';
   result.innerHTML='<div class="result-card"><strong>Doğum haritan hazırlanıyor</strong><p>Gezegenler, evler ve temel açılar hesaplanıyor…</p></div>';
   try{
    const chartController=new AbortController();
@@ -633,7 +643,7 @@ function bindStarChart(){
     const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='macstrology-golge-aynam.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);notify('Hikâye kartın indirildi. Instagram Hikâyeler’den paylaşabilirsin.');
    });
    toneControls.append(softBtn,bluntBtn);shadowPanel.append(shadowTitle,shadowHeading,shadowIntro,toneControls,shadowText,shareBtn,shareHint);result.append(shadowPanel);paintTone('soft');
-  }catch(error){const card=document.createElement('div');card.className='result-card';const h=document.createElement('strong');h.textContent='Hesaplama tamamlanamadı';const p=document.createElement('p');p.textContent=error.message;card.append(h,p);result.replaceChildren(card);}
+  }catch(error){inlineStatus.textContent=error.message;const card=document.createElement('div');card.className='result-card';const h=document.createElement('strong');h.textContent='Hesaplama tamamlanamadı';const p=document.createElement('p');p.textContent=error.message;card.append(h,p);result.replaceChildren(card);}
   finally{button.disabled=false;button.textContent='Doğum haritamı hesapla ✦';}
  });
 }
