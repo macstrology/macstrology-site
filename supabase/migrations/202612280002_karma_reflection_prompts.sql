@@ -27,3 +27,30 @@ insert into public.daily_questions (question_text, category, language, active) v
 ('Bir döngünün tekrar ettiğini düşünüyorsan, bu kez sen neyi farklı yaptın?','astrology','tr',true),
 ('Bugün yaşadığın bir olay sana hangi eski alışkanlığını hatırlattı?','astrology','tr',true)
 on conflict (question_text, language) do nothing;
+-- Retire the initial yes/no-style prompts from the active rotation.
+-- Historical answers remain intact and can still be read from the journal.
+update public.daily_questions
+set active = false
+where language = 'tr'
+  and question_text in (
+    'Bugün bir ilişkinde kendini açıkça ifade edebildin mi?',
+    'Birinden beklediğin ilgiyi alamadığında bunu kendinle ilgili yorumladın mı?',
+    'Bugün bir ilişkide sınırını koruyabildin mi?',
+    'Aklındaki kişiyle iletişim kurma isteğin gün içinde değişti mi?',
+    'Bugün iş veya kariyerinle ilgili somut bir adım attın mı?',
+    'Maddi bir konuda planına sadık kalabildin mi?',
+    'İş hayatında ertelediğin bir konuşmayı düşündün mü?',
+    'Bugün emeğinin karşılığını aldığını hissettin mi?',
+    'Bugün duygusal olarak kendini nasıl hissettiğini fark ettin mi?',
+    'Gün içinde seni zorlayan bir duygu yaşadın mı?',
+    'Bugün kendine dinlenmek için alan açabildin mi?',
+    'Bir olayın ruh hâlini beklediğinden fazla etkilediğini fark ettin mi?',
+    'Bugün kendin için küçük de olsa bir hedef tamamladın mı?',
+    'Ertelediğin bir işi başlatmak için ilk adımı attın mı?',
+    'Bugün kendine verdiğin bir sözü tuttun mu?',
+    'Bugün yeni bir şey öğrenmek veya denemek için istek duydun mu?',
+    'Bugün gökyüzü veya Ay döngüsü içeriklerinden biri üzerine düşünmene neden oldu mu?',
+    'Bugün bir astroloji yorumunu kendi deneyiminle karşılaştırdın mı?',
+    'Bugün yaşadığın bir olayı farklı bir açıdan değerlendirmene yardımcı olan bir farkındalık yaşadın mı?',
+    'Bugün kendini tekrar eden bir davranış döngüsünü fark ettin mi?'
+  );
