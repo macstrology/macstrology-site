@@ -16,9 +16,10 @@ const signForDate = date => {
   if((m===11&&d>=22)||(m===12&&d<=21))return 'Yay'; if((m===12&&d>=22)||(m===1&&d<=19))return 'Oğlak';
   if((m===1&&d>=20)||(m===2&&d<=18))return 'Kova'; return 'Balık';
 };
-const SUPABASE_URL='https://faywrszhoslawpihljzx.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY='sb_publishable_qCAT42yQFIvRaA-JjKEu6w_o4DqqHgk';
+const SUPABASE_URL='https://kpfzadgnybmqjjcpndfa.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_ear2C0EsPRWAkUjH0YEEyQ_zf5v1B2W';
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+window.macstrologySupabase=supabaseClient;
 let currentUser=null;
 supabaseClient.auth.getSession().then(({data})=>{currentUser=data.session?.user||null;updateLoginButton();});
 supabaseClient.auth.onAuthStateChange((event,session)=>{currentUser=session?.user||null;updateLoginButton();if(event==='PASSWORD_RECOVERY')openSetNewPasswordForm();});
@@ -497,6 +498,11 @@ async function saveBirthDetails({birthDate,birthTime,birthCity,latitude,longitud
 }
 function bindStarChart(){
  const form=$('#starForm');
+ if(!form || form.dataset.bound==='true')return;
+ form.dataset.bound='true';
+ const submitButton=form.querySelector('#starSubmit');
+ const inlineStatus=document.createElement('p');inlineStatus.className='form-note';inlineStatus.setAttribute('role','status');inlineStatus.setAttribute('aria-live','polite');submitButton.insertAdjacentElement('afterend',inlineStatus);
+ submitButton.addEventListener('click',()=>{inlineStatus.textContent='Buton çalışıyor; doğum bilgilerin kontrol ediliyor…';});
  if(!currentUser){
   const note=document.createElement('p');note.className='form-note';note.textContent='Doğum bilgilerini hesabına kaydetmek için önce giriş yap.';
   form.before(note);
@@ -509,19 +515,34 @@ function bindStarChart(){
   const localDate=new Date(String(data.get('date'))+'T'+String(data.get('time'))+':00');
   if(!name||!Number.isFinite(latitude)||!Number.isFinite(longitude)||Number.isNaN(localDate.getTime())){notify('Lütfen tüm doğum bilgilerini kontrol et.');return;}
   const button=$('#starSubmit'), result=$('#starResult'), topic=String(data.get('topic'));
-  if(!currentUser){notify('Doğum bilgilerini kaydetmek için önce hesabına giriş yap.');openAuthForm('login');return;}
+  if(!currentUser){
+   inlineStatus.textContent='Hesap oturumu kontrol ediliyor…';
+   try{const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;currentUser=session?.user||null;}
+   catch(sessionError){inlineStatus.textContent='Oturum kontrol edilemedi: '+sessionError.message;return;}
+   if(!currentUser){inlineStatus.textContent='Doğum haritasını kaydetmek için önce giriş yapmalısın.';openAuthForm('login');return;}
+  }
   const cityName=form.elements.city.selectedOptions[0]?.textContent?.trim()||city;
-  button.disabled=true;button.textContent='Bilgilerin kaydediliyor…';
+  button.disabled=true;button.textContent='Bilgilerin kaydediliyor…';inlineStatus.textContent='Doğum bilgilerin hesabına kaydediliyor…';
   try{
    await saveBirthDetails({birthDate:String(data.get('date')),birthTime:String(data.get('time')),birthCity:cityName,latitude,longitude});
   }catch(saveError){
-   notify(saveError.message);button.disabled=false;button.textContent='Doğum haritamı hesapla ✦';return;
+   inlineStatus.textContent=saveError.message;button.disabled=false;button.textContent='Doğum haritamı hesapla ✦';return;
   }
-  button.disabled=true;button.textContent='Haritan hazırlanıyor…';
+  button.disabled=true;button.textContent='Haritan hazırlanıyor…';inlineStatus.textContent='Sunucudan astronomik hesaplama bekleniyor…';
   result.innerHTML='<div class="result-card"><strong>Doğum haritan hazırlanıyor</strong><p>Gezegenler, evler ve temel açılar hesaplanıyor…</p></div>';
   try{
-   const response=await fetch('https://macstrology-site.onrender.com/api/chart',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({birth_datetime:localDate.toISOString(),latitude,longitude,house_system:'P'})});
-   const payload=await response.json();
+   const chartController=new AbortController();
+   const chartTimeout=setTimeout(()=>chartController.abort(),60000);
+   let response,payload;
+   try{
+    response=await fetch('https://macstrology-site.onrender.com/api/chart',{method:'POST',cache:'no-store',signal:chartController.signal,headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({birth_datetime:localDate.toISOString(),latitude,longitude,house_system:'P'})});
+    const responseText=await response.text();
+    try{payload=responseText?JSON.parse(responseText):{};}catch{throw new Error('Hesaplama sunucusu okunamayan bir yanıt gönderdi.');}
+   }catch(requestError){
+    if(requestError.name==='AbortError')throw new Error('Doğum haritası sunucusu 60 saniye içinde yanıt vermedi. Biraz sonra yeniden deneyebilirsin.');
+    if(requestError instanceof TypeError)throw new Error('Doğum haritası sunucusuna bağlanılamadı. İnternet veya sunucu bağlantısını kontrol edip yeniden dene.');
+    throw requestError;
+   }finally{clearTimeout(chartTimeout);}
    if(!response.ok)throw new Error(payload.detail||'Doğum haritası hesaplanamadı.');
    const planets=payload.planets||{}, labels={Sun:'Güneş',Moon:'Ay',Mercury:'Merkür',Venus:'Venüs',Mars:'Mars',Jupiter:'Jüpiter',Saturn:'Satürn',Uranus:'Uranüs',Neptune:'Neptün',Pluto:'Plüton'};
    const signText={
@@ -580,7 +601,48 @@ function bindStarChart(){
    add('p','report-copy',focusCopy);
    add('div','report-note','Bu yıldızname, doğduğun andaki gökyüzünün geleneksel astrolojik yorumuna dayanır. Kendini tanımak ve üzerine düşünmek için bir rehber gibi okuyabilirsin; bilimsel kişilik testi veya kesin gelecek tahmini değildir. Doğum saatin ve yerin özellikle yükselenini ve yaşam alanlarını etkiler.');
    result.replaceChildren(card);
-  }catch(error){const card=document.createElement('div');card.className='result-card';const h=document.createElement('strong');h.textContent='Hesaplama tamamlanamadı';const p=document.createElement('p');p.textContent=error.message;card.append(h,p);result.replaceChildren(card);}
+   // Shadow Lens: chart-informed, playful self-reflection with a user-controlled tone.
+   const shadowPanel=document.createElement('section');shadowPanel.className='shadow-lens result-card';
+   const shadowTitle=document.createElement('div');shadowTitle.className='report-kicker';shadowTitle.textContent='MACSTROLOGY · GÖLGE AYNA';
+   const shadowHeading=document.createElement('h3');shadowHeading.className='report-section-title';shadowHeading.textContent='Haritanın filtresiz tarafı';
+   const shadowIntro=document.createElement('p');shadowIntro.className='report-copy';shadowIntro.textContent='Aynı sembolik yorumu iki ayrı tonda oku. Sert mod aşağılamak için değil, kendine dürüstçe bakman için hafifçe dürter.';
+   const toneControls=document.createElement('div');toneControls.className='shadow-tone-controls';
+   const softBtn=document.createElement('button');softBtn.type='button';softBtn.className='gold-btn';softBtn.textContent='Yumuşak Dil';
+   const bluntBtn=document.createElement('button');bluntBtn.type='button';bluntBtn.className='shadow-secondary';bluntBtn.textContent='Gerçekleri Yüzüme Vur';
+   const shadowText=document.createElement('blockquote');shadowText.className='shadow-quote';
+   const shareBtn=document.createElement('button');shareBtn.type='button';shareBtn.className='gold-btn';shareBtn.textContent='Hikâye kartı oluştur ↗';
+   const shareHint=document.createElement('small');shareHint.className='form-note';shareHint.textContent='Kartı PNG olarak indirebilir veya cihazının paylaşım menüsünü açabilirsin.';
+   const shadowData=[
+    {key:'Venus',soft:'İlişkilerde uyumu önemsiyorsun. Bazen kendi isteğini söylemeden önce ortamın huzurunu korumaya çalışabilirsin.',sharp:'Herkes rahat etsin diye kendi isteklerini sessize alıyorsan, tebrikler: ilişkinin müşteri hizmetleri yine sensin. Ama senin de bir ihtiyacın var.'},
+    {key:'Mars',soft:'Harekete geçmek için güçlü bir istek duyabilirsin. Enerjini tek bir hedefe yöneltmek sana iyi gelebilir.',sharp:'Bir şeyi çok istemekle ona başlamak aynı şey değil. Motivasyonun fragmanı güzel; filmi çekmeye ne zaman başlıyoruz?'},
+    {key:'Saturn',soft:'Sorumluluk duygun yüksek olabilir. Kendine koyduğun ölçütlerin ne kadar gerçekçi olduğunu ara sıra kontrol et.',sharp:'Kendine çıtayı o kadar yükseltiyorsun ki bazen başlamamak için bahanen hazır oluyor. Mükemmeliyetçilik, şık giyinmiş erteleme olabilir.'},
+    {key:'Mercury',soft:'Düşüncelerini ayrıntılı değerlendirme eğilimin olabilir. Her ihtimali çözmeye çalışırken kararını geciktirmemeye dikkat et.',sharp:'Kafanda toplantı üstüne toplantı yapıp hâlâ karar alamadıysan, zihninin yönetim kurulu artık dağılabilir.'},
+    {key:'Neptune',soft:'Hayallerin ve sezgilerin güçlü bir iç dünya yaratabilir. Beklentiyle gerçeği birbirinden ayırmak sana alan açar.',sharp:'Potansiyeline âşık olup mevcut davranışı görmezden gelme. İnsanlar vaat ettikleri kişi değil, düzenli olarak yaptıkları şeylerdir.'},
+    {key:'Pluto',soft:'Değişim ve kontrol temaları hayatında derin düşünme alanları açabilir. Her şeyi tek başına yönetmek zorunda değilsin.',sharp:'Kontrolü bırakmak zor geliyorsa, her şeyi yönetmek zorunda olmadığını hatırla. Hayat senin kişisel proje yönetim aracın değil.'}
+   ];
+   const selectedShadows=shadowData.filter(item=>planets[item.key]).slice(0,3);
+   const fallbackShadow={soft:'Haritandaki semboller, kendine daha yakından bakman için bir davet sunuyor. Günlük hayatta tekrar eden davranışlarını gözlemle.',sharp:'Harita sana bahane üretmiyor; sadece aynayı tutuyor. Aynaya bakmak kolay, gördüğün şeyi değiştirmek asıl mesele.'};
+   const makeShadowCopy=mode=>selectedShadows.length?selectedShadows.map(item=>{const placement=planets[item.key];const house=rows.find(row=>row.key===item.key)?.house;const base=mode==='sharp'?item.sharp:item.soft;return base+' Haritanda '+(item.key==='Venus'?'Venüs':item.key==='Mars'?'Mars':item.key==='Saturn'?'Satürn':item.key==='Mercury'?'Merkür':item.key==='Neptune'?'Neptün':'Plüton')+' '+(placement?.sign||'')+' burcunda'+(house?' ve '+house+'. ev alanında':'')+' yer alıyor; bu yerleşimin temasını kendi deneyimlerinle karşılaştır.';}).join(' '):(mode==='sharp'?fallbackShadow.sharp:fallbackShadow.soft);
+   let selectedTone='soft';
+   const paintTone=mode=>{selectedTone=mode;shadowText.textContent=makeShadowCopy(mode);softBtn.classList.toggle('active',mode==='soft');bluntBtn.classList.toggle('active',mode==='sharp');};
+   softBtn.addEventListener('click',()=>paintTone('soft'));bluntBtn.addEventListener('click',()=>paintTone('sharp'));
+   shareBtn.addEventListener('click',async()=>{
+    const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1920;
+    const ctx=canvas.getContext('2d');const grad=ctx.createLinearGradient(0,0,1080,1920);grad.addColorStop(0,'#101d38');grad.addColorStop(1,'#080d1c');ctx.fillStyle=grad;ctx.fillRect(0,0,1080,1920);
+    ctx.strokeStyle='rgba(233,205,169,.5)';ctx.lineWidth=2;ctx.strokeRect(58,58,964,1804);
+    ctx.fillStyle='#e9cda9';ctx.font='600 30px Arial';ctx.fillText('✦ MACSTROLOGY',105,155);
+    ctx.fillStyle='#f3dfc5';ctx.font='48px Georgia';ctx.fillText(selectedTone==='sharp'?'GERÇEKLERİ YÜZÜME VUR':'YUMUŞAK DİL',105,300);
+    ctx.fillStyle='#e9cda9';ctx.font='italic 62px Georgia';ctx.fillText('Gölge Aynam',105,420);
+    ctx.fillStyle='#f4eee6';ctx.font='40px Georgia';
+    const words=shadowText.textContent.split(/\s+/);let line='',y=570;for(const word of words){const test=line+word+' ';if(ctx.measureText(test).width>850){ctx.fillText(line,105,y);line=word+' ';y+=66;}else line=test;}if(line)ctx.fillText(line,105,y);
+    ctx.fillStyle='rgba(233,205,169,.8)';ctx.font='26px Arial';ctx.fillText('Doğum haritası sembolizminden ilham alan kişisel farkındalık notu.',105,1710);
+    ctx.fillStyle='#e9cda9';ctx.font='28px Arial';ctx.fillText('macstrolgy.tr',105,1780);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob){notify('Kart oluşturulamadı.');return;}
+    const file=new File([blob],'macstrology-golge-aynam.png',{type:'image/png'});
+    const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='macstrology-golge-aynam.png';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);notify('Hikâye kartın PNG olarak indirildi. Instagram Hikâyeler’den paylaşabilirsin.');
+   });
+   toneControls.append(softBtn,bluntBtn);shadowPanel.append(shadowTitle,shadowHeading,shadowIntro,toneControls,shadowText,shareBtn,shareHint);result.append(shadowPanel);paintTone('soft');
+  }catch(error){inlineStatus.textContent=error.message;const card=document.createElement('div');card.className='result-card';const h=document.createElement('strong');h.textContent='Hesaplama tamamlanamadı';const p=document.createElement('p');p.textContent=error.message;card.append(h,p);result.replaceChildren(card);}
   finally{button.disabled=false;button.textContent='Doğum haritamı hesapla ✦';}
  });
 }
@@ -724,7 +786,7 @@ if(key==='yildizname')bindStarChart();
 
 if(key==='spirituel')bindSpirituel();}
 function $$(s){return [...document.querySelectorAll(s)];}
-$('#loginBtn').addEventListener('click',login);
+$('#loginBtn')?.addEventListener('click',login);
 $('#birthBtn').addEventListener('click',birth);
 $('#premiumBtn').addEventListener('click',()=>openModal('MACstrology Premium',`<p class="modal-lead">Kişisel gökyüzü yolculuğunu daha derinleştirmek için tasarlanan üyelik.</p><div class="result-card"><strong>Premium ile planlananlar</strong><ul><li>Detaylı doğum haritası raporları</li><li>Kişisel transit ve dönem analizleri</li><li>Genişletilmiş tarot açılımları</li><li>Reklamsız ve kaydedilebilir içerikler</li></ul><small>Fiyatlandırma, ödeme ve üyelik sistemi henüz etkinleştirilmedi.</small></div><button class="gold-btn" id="premiumNotify">Lansmandan haberdar et</button>`));
 $('#modalClose').addEventListener('click',closeModal);modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
@@ -827,6 +889,7 @@ async function loadDailyHoroscopes(){
   if(dateEl) dateEl.textContent='Güncel hesaplama bekleniyor';
 }
 $('#horoscopeSign')?.addEventListener('change',renderDailyHoroscopes);
+// Burç yorumları sayfa açıldığında görünür ve otomatik yüklenir.
 loadDailyHoroscopes();
 
 
@@ -872,4 +935,5 @@ async function loadLiveSky(){
     if(updatedEl) updatedEl.textContent='Astronomik veri bağlantısı yeniden denenecek.';
   }
 }
-loadLiveSky();
+const skyToggle=$('#skyToggle'),skyContent=$('#skyContent');
+skyToggle?.addEventListener('click',()=>{const opening=skyContent.hidden;skyContent.hidden=!opening;skyToggle.setAttribute('aria-expanded',String(opening));skyToggle.innerHTML=opening?'Gezegen hareketlerini gizle <span>−</span>':'Gezegen hareketlerini göster <span>＋</span>';if(opening&&!skyContent.dataset.loaded){skyContent.dataset.loaded='true';loadLiveSky();}});
