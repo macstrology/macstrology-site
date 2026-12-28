@@ -1,6 +1,6 @@
 (() => {
-  const SUPABASE_URL = 'https://faywrszhoslawpihljzx.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_qCAT42yQFIvRaA-JjKEu6w_o4DqqHgk';
+  const SUPABASE_URL = 'https://kpfzadgnybmqjjcpndfa.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_ear2C0EsPRWAkUjH0YEEyQ_zf5v1B2W';
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const root = document.getElementById('karmaJournal');
   if (!root) return;
