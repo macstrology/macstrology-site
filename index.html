@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="/icons/macstrology.svg"><title>MACstrology — Your Universe, Your Story</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=6"></head>
+<link rel="stylesheet" href="styles.css?v=7"><link rel="stylesheet" href="journal.css?v=1"></head>
 <body>
 <header class="topbar"><a class="wordmark" href="#top">✦ MACstrology</a><nav><a href="#kesfet">Keşfet</a><a href="#gokyuzu">Gökyüzü</a><a href="#kesfet" data-module="mooncare">Ay Takvimi</a><a href="#premium">Premium</a></nav><button class="login" id="loginBtn">Giriş Yap</button><button class="menu" aria-label="Menüyü aç" aria-expanded="false">☰</button></header>
 <main id="top">
@@ -22,10 +22,10 @@
 <a class="feature" href="#2027" data-module="forecast2027"><span class="symbol">✧</span><h3>2027’de Seni Neler Bekliyor?</h3><p>Doğum haritana göre aşk, kariyer, para ve kişisel gelişim temalarını ay ay keşfet.</p><b>2027 yolculuğunu keşfet ↗</b></a>
 <a class="feature" href="#yildizname" data-module="yildizname"><span class="symbol">✷</span><h3>Yıldızname</h3><p>Geleneksel yıldızname yaklaşımını ve kişisel yorumları incele.</p><b>Yolculuğa başla ↗</b></a>
 <a class="feature" href="#spirituel" data-module="spirituel"><span class="symbol">❋</span><h3>Spiritüel Yaşam</h3><p>Ay döngüleri, meditasyon ve farkındalık pratikleri.</p><b>Kendine dön ↗</b></a>
-<a class="feature" href="#ay-takvimi" data-module="mooncare"><span class="symbol">☾</span><h3>Ay Takvimi</h3><p>Saç kesimi, boyama ve kişisel bakım ritüelleri için ayın evrelerini keşfet.</p><b>Bakım günlerini keşfet ↗</b></a>
+<a class="feature" href="#ay-takvimi" data-module="mooncare"><span class="symbol">☾</span><h3>Ay Takvimi</h3><p>Saç kesimi, boyama ve kişisel bakım ritüelleri için ayın evrelerini keşfet.</p><b>Bakım günlerini keşfet ↗</b></a>\n<a class="feature" href="#karmaJournal"><span class="symbol">✧</span><h3>Karma & Döngü</h3><p>Her gün tek bir soruyla ilişkilerini, duygularını ve kişisel gelişimini takip et.</p><b>Kendi döngülerini keşfet ↗</b></a>
 </div></section>
 
-<section class="daily-horoscopes" id="gunluk-burclar">
+<section class="karma-section" id="karma-journal"><div class="karma-section-inner"><div id="karmaJournal"></div></div></section>\n\n<section class="daily-horoscopes" id="gunluk-burclar">
   <div class="daily-heading">
     <div>
       <p class="eyebrow">BUGÜN SANA NE SÖYLÜYOR?</p>
@@ -55,4 +55,4 @@
 </main><footer><span>✦ MACstrology</span><span>Your Universe. Your Story.</span><small>Astroloji ve spiritüel içerikler kişisel farkındalık ve eğlence amaçlıdır; bilimsel kesinlik veya gelecek garantisi sunmaz.</small></footer>
 <dialog class="app-modal" id="appModal"><div class="modal-head"><span class="eyebrow">MACSTROLOGY</span><button id="modalClose" class="modal-close" aria-label="Pencereyi kapat">×</button></div><h2 id="modalTitle">MACstrology</h2><div id="modalBody"></div></dialog><div class="toast" id="toast" role="status"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>(function(){var s=document.createElement("script");s.src="script.js?v="+Date.now();s.defer=true;document.body.appendChild(s);})();</script><script>
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("/service-worker.js").catch(function (error) { console.warn("Service worker kaydedilemedi:", error); }); }); }
-</script></body></html>
+</script><script src="/journal.js?v=1" defer></script></body></html>
