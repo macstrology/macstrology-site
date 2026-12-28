@@ -581,6 +581,48 @@ function bindStarChart(){
    add('p','report-copy',focusCopy);
    add('div','report-note','Bu yıldızname, doğduğun andaki gökyüzünün geleneksel astrolojik yorumuna dayanır. Kendini tanımak ve üzerine düşünmek için bir rehber gibi okuyabilirsin; bilimsel kişilik testi veya kesin gelecek tahmini değildir. Doğum saatin ve yerin özellikle yükselenini ve yaşam alanlarını etkiler.');
    result.replaceChildren(card);
+   // Shadow Lens: chart-informed, playful self-reflection with a user-controlled tone.
+   const shadowPanel=document.createElement('section');shadowPanel.className='shadow-lens result-card';
+   const shadowTitle=document.createElement('div');shadowTitle.className='report-kicker';shadowTitle.textContent='MACSTROLOGY · GÖLGE AYNA';
+   const shadowHeading=document.createElement('h3');shadowHeading.className='report-section-title';shadowHeading.textContent='Haritanın filtresiz tarafı';
+   const shadowIntro=document.createElement('p');shadowIntro.className='report-copy';shadowIntro.textContent='Aynı sembolik yorumu iki ayrı tonda oku. Sert mod aşağılamak için değil, kendine dürüstçe bakman için hafifçe dürter.';
+   const toneControls=document.createElement('div');toneControls.className='shadow-tone-controls';
+   const softBtn=document.createElement('button');softBtn.type='button';softBtn.className='gold-btn';softBtn.textContent='Yumuşak Dil';
+   const bluntBtn=document.createElement('button');bluntBtn.type='button';bluntBtn.className='shadow-secondary';bluntBtn.textContent='Gerçekleri Yüzüme Vur';
+   const shadowText=document.createElement('blockquote');shadowText.className='shadow-quote';
+   const shareBtn=document.createElement('button');shareBtn.type='button';shareBtn.className='gold-btn';shareBtn.textContent='Hikâye kartı oluştur ↗';
+   const shareHint=document.createElement('small');shareHint.className='form-note';shareHint.textContent='Kartı PNG olarak indirebilir veya cihazının paylaşım menüsünü açabilirsin.';
+   const shadowData=[
+    {key:'Venus',soft:'İlişkilerde uyumu önemsiyorsun. Bazen kendi isteğini söylemeden önce ortamın huzurunu korumaya çalışabilirsin.',sharp:'Herkes rahat etsin diye kendi isteklerini sessize alıyorsan, tebrikler: ilişkinin müşteri hizmetleri yine sensin. Ama senin de bir ihtiyacın var.'},
+    {key:'Mars',soft:'Harekete geçmek için güçlü bir istek duyabilirsin. Enerjini tek bir hedefe yöneltmek sana iyi gelebilir.',sharp:'Bir şeyi çok istemekle ona başlamak aynı şey değil. Motivasyonun fragmanı güzel; filmi çekmeye ne zaman başlıyoruz?'},
+    {key:'Saturn',soft:'Sorumluluk duygun yüksek olabilir. Kendine koyduğun ölçütlerin ne kadar gerçekçi olduğunu ara sıra kontrol et.',sharp:'Kendine çıtayı o kadar yükseltiyorsun ki bazen başlamamak için bahanen hazır oluyor. Mükemmeliyetçilik, şık giyinmiş erteleme olabilir.'},
+    {key:'Mercury',soft:'Düşüncelerini ayrıntılı değerlendirme eğilimin olabilir. Her ihtimali çözmeye çalışırken kararını geciktirmemeye dikkat et.',sharp:'Kafanda toplantı üstüne toplantı yapıp hâlâ karar alamadıysan, zihninin yönetim kurulu artık dağılabilir.'},
+    {key:'Neptune',soft:'Hayallerin ve sezgilerin güçlü bir iç dünya yaratabilir. Beklentiyle gerçeği birbirinden ayırmak sana alan açar.',sharp:'Potansiyeline âşık olup mevcut davranışı görmezden gelme. İnsanlar vaat ettikleri kişi değil, düzenli olarak yaptıkları şeylerdir.'},
+    {key:'Pluto',soft:'Değişim ve kontrol temaları hayatında derin düşünme alanları açabilir. Her şeyi tek başına yönetmek zorunda değilsin.',sharp:'Kontrolü bırakmak zor geliyorsa, her şeyi yönetmek zorunda olmadığını hatırla. Hayat senin kişisel proje yönetim aracın değil.'}
+   ];
+   const selectedShadows=shadowData.filter(item=>planets[item.key]).slice(0,3);
+   const fallbackShadow={soft:'Haritandaki semboller, kendine daha yakından bakman için bir davet sunuyor. Günlük hayatta tekrar eden davranışlarını gözlemle.',sharp:'Harita sana bahane üretmiyor; sadece aynayı tutuyor. Aynaya bakmak kolay, gördüğün şeyi değiştirmek asıl mesele.'};
+   const makeShadowCopy=mode=>selectedShadows.length?selectedShadows.map(item=>mode==='sharp'?item.sharp:item.soft).join(' '):(mode==='sharp'?fallbackShadow.sharp:fallbackShadow.soft);
+   let selectedTone='soft';
+   const paintTone=mode=>{selectedTone=mode;shadowText.textContent=makeShadowCopy(mode);softBtn.classList.toggle('active',mode==='soft');bluntBtn.classList.toggle('active',mode==='sharp');};
+   softBtn.addEventListener('click',()=>paintTone('soft'));bluntBtn.addEventListener('click',()=>paintTone('sharp'));
+   shareBtn.addEventListener('click',async()=>{
+    const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1920;
+    const ctx=canvas.getContext('2d');const grad=ctx.createLinearGradient(0,0,1080,1920);grad.addColorStop(0,'#101d38');grad.addColorStop(1,'#080d1c');ctx.fillStyle=grad;ctx.fillRect(0,0,1080,1920);
+    ctx.strokeStyle='rgba(233,205,169,.5)';ctx.lineWidth=2;ctx.strokeRect(58,58,964,1804);
+    ctx.fillStyle='#e9cda9';ctx.font='600 30px Arial';ctx.fillText('✦ MACSTROLOGY',105,155);
+    ctx.fillStyle='#f3dfc5';ctx.font='48px Georgia';ctx.fillText(selectedTone==='sharp'?'GERÇEKLERİ YÜZÜME VUR':'YUMUŞAK DİL',105,300);
+    ctx.fillStyle='#e9cda9';ctx.font='italic 62px Georgia';ctx.fillText('Gölge Aynam',105,420);
+    ctx.fillStyle='#f4eee6';ctx.font='40px Georgia';
+    const words=shadowText.textContent.split(/\s+/);let line='',y=570;for(const word of words){const test=line+word+' ';if(ctx.measureText(test).width>850){ctx.fillText(line,105,y);line=word+' ';y+=66;}else line=test;}if(line)ctx.fillText(line,105,y);
+    ctx.fillStyle='rgba(233,205,169,.8)';ctx.font='26px Arial';ctx.fillText('Doğum haritası sembolizminden ilham alan kişisel farkındalık notu.',105,1710);
+    ctx.fillStyle='#e9cda9';ctx.font='28px Arial';ctx.fillText('macstrolgy.tr',105,1780);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob){notify('Kart oluşturulamadı.');return;}
+    const file=new File([blob],'macstrology-golge-aynam.png',{type:'image/png'});
+    if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'MACstrology · Gölge Aynam'});return;}catch(err){if(err.name==='AbortError')return;}}
+    const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='macstrology-golge-aynam.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);notify('Hikâye kartın indirildi. Instagram Hikâyeler’den paylaşabilirsin.');
+   });
+   toneControls.append(softBtn,bluntBtn);shadowPanel.append(shadowTitle,shadowHeading,shadowIntro,toneControls,shadowText,shareBtn,shareHint);result.append(shadowPanel);paintTone('soft');
   }catch(error){const card=document.createElement('div');card.className='result-card';const h=document.createElement('strong');h.textContent='Hesaplama tamamlanamadı';const p=document.createElement('p');p.textContent=error.message;card.append(h,p);result.replaceChildren(card);}
   finally{button.disabled=false;button.textContent='Doğum haritamı hesapla ✦';}
  });
