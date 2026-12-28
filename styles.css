@@ -283,3 +283,8 @@
   .hero-art{width:100%;max-height:52svh;margin:0 auto}
   .hero-copy{margin:8px auto 0}
 }
+
+/* Auth modal secondary actions: keep them consistent with MACstrology */
+.app-modal .text-link{display:inline-flex;align-items:center;justify-content:center;min-height:0;padding:2px 0;border:0;border-bottom:1px solid rgba(232,205,160,.55);border-radius:0;background:transparent;color:var(--gold);font:inherit;font-size:inherit;line-height:1.5;cursor:pointer;box-shadow:none}
+.app-modal .text-link:hover{color:var(--ink);border-bottom-color:var(--ink);background:transparent}
+.app-modal .text-link:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
