@@ -19,6 +19,7 @@ const signForDate = date => {
 const SUPABASE_URL='https://kpfzadgnybmqjjcpndfa.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_ear2C0EsPRWAkUjH0YEEyQ_zf5v1B2W';
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+window.macstrologySupabase=supabaseClient;
 let currentUser=null;
 supabaseClient.auth.getSession().then(({data})=>{currentUser=data.session?.user||null;updateLoginButton();});
 supabaseClient.auth.onAuthStateChange((event,session)=>{currentUser=session?.user||null;updateLoginButton();if(event==='PASSWORD_RECOVERY')openSetNewPasswordForm();});
