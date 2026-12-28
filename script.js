@@ -602,7 +602,7 @@ function bindStarChart(){
    ];
    const selectedShadows=shadowData.filter(item=>planets[item.key]).slice(0,3);
    const fallbackShadow={soft:'Haritandaki semboller, kendine daha yakından bakman için bir davet sunuyor. Günlük hayatta tekrar eden davranışlarını gözlemle.',sharp:'Harita sana bahane üretmiyor; sadece aynayı tutuyor. Aynaya bakmak kolay, gördüğün şeyi değiştirmek asıl mesele.'};
-   const makeShadowCopy=mode=>selectedShadows.length?selectedShadows.map(item=>mode==='sharp'?item.sharp:item.soft).join(' '):(mode==='sharp'?fallbackShadow.sharp:fallbackShadow.soft);
+   const makeShadowCopy=mode=>selectedShadows.length?selectedShadows.map(item=>{const placement=planets[item.key];const house=rows.find(row=>row.key===item.key)?.house;const base=mode==='sharp'?item.sharp:item.soft;return base+' Haritanda '+(item.key==='Venus'?'Venüs':item.key==='Mars'?'Mars':item.key==='Saturn'?'Satürn':item.key==='Mercury'?'Merkür':item.key==='Neptune'?'Neptün':'Plüton')+' '+(placement?.sign||'')+' burcunda'+(house?' ve '+house+'. ev alanında':'')+' yer alıyor; bu yerleşimin temasını kendi deneyimlerinle karşılaştır.';}).join(' '):(mode==='sharp'?fallbackShadow.sharp:fallbackShadow.soft);
    let selectedTone='soft';
    const paintTone=mode=>{selectedTone=mode;shadowText.textContent=makeShadowCopy(mode);softBtn.classList.toggle('active',mode==='soft');bluntBtn.classList.toggle('active',mode==='sharp');};
    softBtn.addEventListener('click',()=>paintTone('soft'));bluntBtn.addEventListener('click',()=>paintTone('sharp'));
