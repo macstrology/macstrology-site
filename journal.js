@@ -17,7 +17,8 @@
   function renderQuestion(editEntry=null){
     const target=document.getElementById('karmaQuestion');
     if(!user){target.innerHTML='<div class="karma-empty"><strong>Bu yolculuk sana özel.</strong><p>Günlük cevaplarını ve notlarını saklamak için önce hesabına giriş yap.</p><button class="gold-btn" id="karmaLogin">Giriş yap / Üye ol</button></div>';document.getElementById('karmaLogin').onclick=()=>document.getElementById('loginBtn')?.click();return;}
-    const saved=entries.find(x=>x.local_date===today());
+    const targetDate=editEntry?.local_date || today();
+    const saved=editEntry || entries.find(x=>x.local_date===targetDate);
     if(!activeQuestion && !saved){target.innerHTML='<div class="karma-empty">Bugünün sorusu yüklenemedi. Biraz sonra tekrar dene.</div>';return;}
     const q=saved?.question || activeQuestion;
     const current=saved || null;
@@ -32,7 +33,7 @@
         ? await db.from('daily_feedback').update({answer,note:payload.note,updated_at:new Date().toISOString()}).eq('id',current.id).select().single()
         : await db.from('daily_feedback').insert(payload).select().single();
       if(result.error){document.getElementById('karmaMessage').textContent='Kaydedilemedi: '+result.error.message;return;}
-      await loadEntries();document.getElementById('karmaMessage').textContent='Bugünkü notun kaydedildi. Kendine ayırdığın bu an için teşekkürler.';
+      await loadEntries();document.getElementById('karmaMessage').textContent='Kaydın güncellendi. Kendine ayırdığın bu an için teşekkürler.';
     };
   }
   function renderCalendar(){
