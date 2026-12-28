@@ -21,7 +21,7 @@ const SUPABASE_PUBLISHABLE_KEY='sb_publishable_qCAT42yQFIvRaA-JjKEu6w_o4DqqHgk';
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let currentUser=null;
 supabaseClient.auth.getSession().then(({data})=>{currentUser=data.session?.user||null;updateLoginButton();});
-supabaseClient.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;updateLoginButton();});
+supabaseClient.auth.onAuthStateChange((event,session)=>{currentUser=session?.user||null;updateLoginButton();if(event==='PASSWORD_RECOVERY')openSetNewPasswordForm();});
 function updateLoginButton(){const button=$('#loginBtn');if(button)button.textContent=currentUser?'Hesabım':'Giriş Yap';}
 function login(){
  if(currentUser){openAccount();return;}
@@ -37,8 +37,10 @@ function openAuthForm(mode='login'){
  <button class="gold-btn" id="authSubmit" type="submit">${signup?'Üye ol':'Giriş yap'}</button>
  </form>
  <p class="form-note" id="authMessage" aria-live="polite"></p>
+ <p class="form-note">${signup?'':'Şifreni mi unuttun? <button type="button" class="text-link" id="forgotPasswordBtn">Şifremi yenile</button>'}</p>
  <p class="form-note">${signup?'Zaten hesabın var mı?':'Henüz hesabın yok mu?'} <button type="button" class="text-link" id="authSwitch">${signup?'Giriş yap':'Üye ol'}</button></p>`);
  $('#authSwitch').addEventListener('click',()=>openAuthForm(signup?'login':'signup'));
+ if(!signup)$('#forgotPasswordBtn').addEventListener('click',openPasswordResetForm);
  $('#authForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const form=new FormData(e.currentTarget),email=String(form.get('email')).trim(),password=String(form.get('password'));
@@ -56,6 +58,41 @@ function openAuthForm(mode='login'){
     notify('Hoş geldin!');closeModal();
    }
   }catch(error){message.textContent=error.message||'İşlem tamamlanamadı.';}
+  finally{button.disabled=false;}
+ });
+}
+function openPasswordResetForm(){
+ openModal('Şifreni yenile',`<p class="modal-lead">Hesabına kayıtlı e-posta adresini yaz. Sana güvenli bir şifre yenileme bağlantısı gönderelim.</p>
+ <form id="passwordResetForm" class="app-form"><label>E-posta<input name="email" type="email" autocomplete="email" placeholder="ornek@mail.com" required></label><button class="gold-btn" id="passwordResetSubmit" type="submit">Yenileme bağlantısı gönder</button></form>
+ <p class="form-note" id="passwordResetMessage" aria-live="polite"></p><p class="form-note"><button type="button" class="text-link" id="backToLogin">Giriş ekranına dön</button></p>`);
+ $('#backToLogin').addEventListener('click',()=>openAuthForm('login'));
+ $('#passwordResetForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const email=String(new FormData(event.currentTarget).get('email')).trim();
+  const button=$('#passwordResetSubmit'),message=$('#passwordResetMessage');
+  button.disabled=true;message.textContent='Bağlantı gönderiliyor…';
+  try{
+   const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+   if(error)throw error;
+   message.textContent='E-posta adresin kayıtlıysa şifre yenileme bağlantısı gönderildi. Gelen kutunu ve spam klasörünü kontrol et.';
+  }catch(error){message.textContent=error.message||'Şifre yenileme bağlantısı gönderilemedi.';}
+  finally{button.disabled=false;}
+ });
+}
+function openSetNewPasswordForm(){
+ openModal('Yeni şifreni belirle',`<p class="modal-lead">Yeni şifreni iki kez girerek hesabını güvenle güncelle.</p>
+ <form id="setNewPasswordForm" class="app-form"><label>Yeni şifre<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><label>Yeni şifre (tekrar)<input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required></label><button class="gold-btn" id="setNewPasswordSubmit" type="submit">Şifremi kaydet</button></form><p class="form-note" id="setNewPasswordMessage" aria-live="polite"></p>`);
+ $('#setNewPasswordForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=new FormData(event.currentTarget),password=String(form.get('password')),confirmPassword=String(form.get('confirmPassword'));
+  const message=$('#setNewPasswordMessage'),button=$('#setNewPasswordSubmit');
+  if(password!==confirmPassword){message.textContent='Şifreler birbiriyle eşleşmiyor.';return;}
+  button.disabled=true;message.textContent='Şifren güncelleniyor…';
+  try{
+   const {error}=await supabaseClient.auth.updateUser({password});
+   if(error)throw error;
+   notify('Şifren başarıyla güncellendi. ✦');closeModal();
+  }catch(error){message.textContent=error.message||'Şifre güncellenemedi. Yeni bir bağlantı isteyebilirsin.';}
   finally{button.disabled=false;}
  });
 }
