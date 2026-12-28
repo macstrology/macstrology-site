@@ -14,20 +14,20 @@
   const shell = () => {
     root.innerHTML = '<div class="karma-layout"><div class="karma-main"><div class="karma-kicker">KENDİ DÖNGÜLERİNİ TANI</div><h2>Karma <em>& Döngü</em></h2><p class="karma-lead">Her gün tek bir küçük soru. Bir ayın sonunda kendine dair daha net bir resim.</p><div id="karmaQuestion" class="karma-question"></div></div><aside class="karma-aside"><div class="karma-orbit">☾</div><span>30 GÜNLÜK YOLCULUK</span><strong id="karmaCount">0 / 30 gün</strong><p>Burada amaç iyi ya da kötü günleri puanlamak değil; kendi deneyimini fark etmek.</p></aside></div><div class="karma-history"><div class="karma-history-head"><div><span class="karma-kicker">KENDİ NOTLARIN</span><h3>Son 30 gün</h3></div><span class="karma-private">🔒 Yalnızca sen görebilirsin</span></div><div id="karmaCalendar" class="karma-calendar"></div><div id="karmaDetail" class="karma-detail"></div><div id="karmaSummary" class="karma-summary"></div></div>';
   };
-  function renderQuestion(){
+  function renderQuestion(editEntry=null){
     const target=document.getElementById('karmaQuestion');
     if(!user){target.innerHTML='<div class="karma-empty"><strong>Bu yolculuk sana özel.</strong><p>Günlük cevaplarını ve notlarını saklamak için önce hesabına giriş yap.</p><button class="gold-btn" id="karmaLogin">Giriş yap / Üye ol</button></div>';document.getElementById('karmaLogin').onclick=()=>document.getElementById('loginBtn')?.click();return;}
     const saved=entries.find(x=>x.local_date===today());
     if(!activeQuestion && !saved){target.innerHTML='<div class="karma-empty">Bugünün sorusu yüklenemedi. Biraz sonra tekrar dene.</div>';return;}
     const q=saved?.question || activeQuestion;
     const current=saved || null;
-    target.innerHTML='<div class="karma-question-meta"><span>'+icons[q.category]+' '+labels[q.category]+'</span><span>'+new Date(today()+'T12:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+'</span></div><h3>'+esc(q.question_text)+'</h3><p class="karma-prompt">Bugünkü deneyimini en iyi anlatan seçeneği işaretle.</p><div class="karma-answers">'+[['yes','Evet'],['partial','Kısmen'],['no','Hayır']].map(([v,t])=>'<button type="button" data-answer="'+v+'" class="'+(current?.answer===v?'chosen':'')+'">'+t+'</button>').join('')+'</div><label class="karma-note-label">Kendine not (isteğe bağlı)<textarea id="karmaNote" maxlength="1000" placeholder="Bugün aklında kalan bir şey var mı?">'+esc(current?.note||'')+'</textarea></label><div class="karma-actions"><button class="gold-btn" id="karmaSave">'+(current?'Değişiklikleri kaydet':'Günün cevabını kaydet')+'</button><small>İstersen bugün cevap vermeden geçebilirsin.</small></div><p id="karmaMessage" class="karma-message" aria-live="polite"></p>';
+    target.innerHTML='<div class="karma-question-meta"><span>'+icons[q.category]+' '+labels[q.category]+'</span><span>'+new Date(targetDate+'T12:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+'</span></div><h3>'+esc(q.question_text)+'</h3><p class="karma-prompt">Bugünkü deneyimini en iyi anlatan seçeneği işaretle.</p><div class="karma-answers">'+[['yes','Evet'],['partial','Kısmen'],['no','Hayır']].map(([v,t])=>'<button type="button" data-answer="'+v+'" class="'+(current?.answer===v?'chosen':'')+'">'+t+'</button>').join('')+'</div><label class="karma-note-label">Kendine not (isteğe bağlı)<textarea id="karmaNote" maxlength="1000" placeholder="Bugün aklında kalan bir şey var mı?">'+esc(current?.note||'')+'</textarea></label><div class="karma-actions"><button class="gold-btn" id="karmaSave">'+(current?'Değişiklikleri kaydet':'Günün cevabını kaydet')+'</button><small>İstersen bugün cevap vermeden geçebilirsin.</small></div><p id="karmaMessage" class="karma-message" aria-live="polite"></p>';
     let answer=current?.answer||'';
     target.querySelectorAll('[data-answer]').forEach(btn=>btn.addEventListener('click',()=>{answer=btn.dataset.answer;target.querySelectorAll('[data-answer]').forEach(x=>x.classList.toggle('chosen',x===btn));}));
     document.getElementById('karmaSave').onclick=async()=>{
       if(!answer){document.getElementById('karmaMessage').textContent='Önce bir seçenek belirle.';return;}
       const note=document.getElementById('karmaNote').value.trim();
-      const payload={user_id:user.id,question_id:q.id,local_date:today(),answer,note:note||null};
+      const payload={user_id:user.id,question_id:q.id,local_date:targetDate,answer,note:note||null};
       const result=current
         ? await db.from('daily_feedback').update({answer,note:payload.note,updated_at:new Date().toISOString()}).eq('id',current.id).select().single()
         : await db.from('daily_feedback').insert(payload).select().single();
@@ -54,7 +54,7 @@
     if(!entry){target.innerHTML='<p class="karma-no-entry">'+selectedDate+' için kayıt yok. Cevap vermediğin günler olumsuz olarak değerlendirilmez.</p>';return;}
     const answerLabel={yes:'Evet',partial:'Kısmen',no:'Hayır'}[entry.answer];
     target.innerHTML='<div class="karma-detail-top"><span>'+labels[entry.question.category]+'</span><span>'+answerLabel+'</span></div><h4>'+esc(entry.question.question_text)+'</h4>'+(entry.note?'<p>'+esc(entry.note)+'</p>':'<p class="karma-no-entry">Bu gün için not eklenmemiş.</p>')+'<div class="karma-detail-actions"><button type="button" id="karmaEdit">Düzenle</button><button type="button" id="karmaDelete">Kaydı sil</button></div>';
-    document.getElementById('karmaEdit').onclick=()=>{selectedDate=today();renderQuestion();document.getElementById('karmaQuestion').scrollIntoView({behavior:'smooth',block:'center'});};
+    document.getElementById('karmaEdit').onclick=()=>{renderQuestion(entry);document.getElementById('karmaQuestion').scrollIntoView({behavior:'smooth',block:'center'});};
     document.getElementById('karmaDelete').onclick=async()=>{if(!confirm('Bu günlük kaydı silinsin mi?'))return;const {error}=await db.from('daily_feedback').delete().eq('id',entry.id);if(error){alert('Kayıt silinemedi: '+error.message);return;}await loadEntries();renderDetail();};
   }
   function renderSummary(){
@@ -78,7 +78,7 @@
     if(entries.some(x=>x.local_date===today()))return;
     const category=categories[(Math.floor(Date.now()/86400000)+1)%categories.length];
     const pool=questions.filter(q=>q.category===category);
-    const dayNumber=Math.floor(Date.now()/86400000);
+    const dayNumber=Math.floor(new Date(today()+'T00:00:00Z').getTime()/86400000);
     activeQuestion=pool[dayNumber%pool.length];
     renderQuestion();
   }
