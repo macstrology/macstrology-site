@@ -521,8 +521,18 @@ function bindStarChart(){
   button.disabled=true;button.textContent='Haritan hazırlanıyor…';
   result.innerHTML='<div class="result-card"><strong>Doğum haritan hazırlanıyor</strong><p>Gezegenler, evler ve temel açılar hesaplanıyor…</p></div>';
   try{
-   const response=await fetch('https://macstrology-site.onrender.com/api/chart',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({birth_datetime:localDate.toISOString(),latitude,longitude,house_system:'P'})});
-   const payload=await response.json();
+   const chartController=new AbortController();
+   const chartTimeout=setTimeout(()=>chartController.abort(),60000);
+   let response,payload;
+   try{
+    response=await fetch('https://macstrology-site.onrender.com/api/chart',{method:'POST',cache:'no-store',signal:chartController.signal,headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({birth_datetime:localDate.toISOString(),latitude,longitude,house_system:'P'})});
+    const responseText=await response.text();
+    try{payload=responseText?JSON.parse(responseText):{};}catch{throw new Error('Hesaplama sunucusu okunamayan bir yanıt gönderdi.');}
+   }catch(requestError){
+    if(requestError.name==='AbortError')throw new Error('Doğum haritası sunucusu 60 saniye içinde yanıt vermedi. Biraz sonra yeniden deneyebilirsin.');
+    if(requestError instanceof TypeError)throw new Error('Doğum haritası sunucusuna bağlanılamadı. İnternet veya sunucu bağlantısını kontrol edip yeniden dene.');
+    throw requestError;
+   }finally{clearTimeout(chartTimeout);}
    if(!response.ok)throw new Error(payload.detail||'Doğum haritası hesaplanamadı.');
    const planets=payload.planets||{}, labels={Sun:'Güneş',Moon:'Ay',Mercury:'Merkür',Venus:'Venüs',Mars:'Mars',Jupiter:'Jüpiter',Saturn:'Satürn',Uranus:'Uranüs',Neptune:'Neptün',Pluto:'Plüton'};
    const signText={
