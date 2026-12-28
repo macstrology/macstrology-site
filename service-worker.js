@@ -1,4 +1,4 @@
-const CACHE_NAME = "macstrology-shell-v7";
+const CACHE_NAME = "macstrology-shell-v8";
 const APP_SHELL = ["/", "/index.html", "/styles.css", "/journal.css", "/script.js", "/journal.js", "/manifest.json", "/icons/macstrology-home.jpg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
