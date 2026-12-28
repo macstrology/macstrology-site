@@ -889,8 +889,8 @@ async function loadDailyHoroscopes(){
   if(dateEl) dateEl.textContent='Güncel hesaplama bekleniyor';
 }
 $('#horoscopeSign')?.addEventListener('change',renderDailyHoroscopes);
-const horoscopeToggle=$('#horoscopeToggle'),horoscopeContent=$('#horoscopeContent');
-horoscopeToggle?.addEventListener('click',()=>{const opening=horoscopeContent.hidden;horoscopeContent.hidden=!opening;horoscopeToggle.setAttribute('aria-expanded',String(opening));horoscopeToggle.innerHTML=opening?'Burç yorumlarını gizle <span>−</span>':'Burç yorumlarını göster <span>＋</span>';if(opening&&!dailyHoroscopeItems.length)loadDailyHoroscopes();});
+// Burç yorumları sayfa açıldığında görünür ve otomatik yüklenir.
+loadDailyHoroscopes();
 
 
 
