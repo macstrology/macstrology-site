@@ -173,3 +173,59 @@
   .hero-art{width:100%;max-height:52svh;margin:0 auto}
   .hero-copy{margin:8px auto 0}
 }
+
+
+/* Full-bleed opening scene — artwork remains the original image asset. */
+@media(min-width:851px){
+  .hero{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    width:100%;
+    max-width:none;
+    min-height:calc(100svh - 76px);
+    padding:clamp(32px,5vh,64px) clamp(5vw,8vw,140px);
+    overflow:hidden;
+    isolation:isolate;
+    background:radial-gradient(ellipse at 76% 50%,rgba(24,43,75,.96) 0%,rgba(7,21,45,.88) 38%,rgba(5,13,29,.18) 72%);
+  }
+  .hero-art{
+    position:absolute;
+    z-index:-2;
+    inset:0 auto 0 0;
+    width:100%;
+    height:100%;
+    max-height:none;
+    object-fit:cover;
+    object-position:left center;
+    filter:brightness(.82) saturate(.94);
+  }
+  .hero:after{
+    content:"";
+    position:absolute;
+    z-index:-1;
+    inset:0;
+    pointer-events:none;
+    background:linear-gradient(90deg,rgba(5,13,29,0) 0%,rgba(5,13,29,.04) 38%,rgba(5,13,29,.72) 61%,rgba(5,13,29,.96) 100%);
+  }
+  .hero-copy{
+    width:min(43%,560px);
+    max-width:560px;
+    margin-left:auto;
+    padding:34px 0 34px 28px;
+    text-shadow:0 2px 24px rgba(0,0,0,.35);
+  }
+  .hero h1{font-size:clamp(58px,6vw,94px)}
+}
+@media(max-width:850px){
+  .hero{display:grid;grid-template-columns:1fr;min-height:calc(100svh - 76px);padding:22px 20px 42px;text-align:center;gap:0}
+  .hero-art{position:relative;inset:auto;z-index:0;width:min(100%,720px);height:auto;max-height:58svh;object-fit:contain;margin:0 auto}
+  .hero:after{display:none}
+  .hero-copy{position:relative;z-index:1;margin:0 auto;max-width:620px;padding:0}
+}
+@media(max-width:480px){
+  .hero{min-height:auto;padding:18px 12px 48px}
+  .hero-art{width:100%;max-height:52svh;margin:0 auto}
+  .hero-copy{margin:8px auto 0}
+}
