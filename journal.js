@@ -1,7 +1,7 @@
 (() => {
   const SUPABASE_URL = 'https://kpfzadgnybmqjjcpndfa.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_ear2C0EsPRWAkUjH0YEEyQ_zf5v1B2W';
-  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const db = window.macstrologySupabase || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const root = document.getElementById('karmaJournal');
   if (!root) return;
   const categories = ['love','career','mood','motivation','astrology'];
@@ -83,6 +83,6 @@
     activeQuestion=pool[dayNumber%pool.length];
     renderQuestion();
   }
-  db.auth.onAuthStateChange(()=>load());
+  db.auth.onAuthStateChange((_event, session)=>{ user=session?.user||null; queueMicrotask(()=>load().catch(error=>{root.innerHTML='<p class="karma-empty">Günlük alan yüklenemedi: '+esc(error.message)+'</p>';})); });
   load().catch(error=>{root.innerHTML='<p class="karma-empty">Günlük alan yüklenemedi: '+esc(error.message)+'</p>';});
 })();
