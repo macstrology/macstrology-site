@@ -16,8 +16,8 @@ const signForDate = date => {
   if((m===11&&d>=22)||(m===12&&d<=21))return 'Yay'; if((m===12&&d>=22)||(m===1&&d<=19))return 'Oğlak';
   if((m===1&&d>=20)||(m===2&&d<=18))return 'Kova'; return 'Balık';
 };
-const SUPABASE_URL='https://kpfzadgnybmqjjcpndfa.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY='sb_publishable_ear2C0EsPRWAkUjH0YEEyQ_zf5v1B2W';
+const SUPABASE_URL='https://faywrszhoslawpihljzx.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_qCAT42yQFIvRaA-JjKEu6w_o4DqqHgk';
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 window.macstrologySupabase=supabaseClient;
 let currentUser=null;
