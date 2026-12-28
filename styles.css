@@ -140,3 +140,36 @@
 @media(max-width:850px){.features{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(190px,auto);gap:13px}.feature:nth-child(1){min-height:330px}.feature:nth-child(4),.feature:nth-child(7),.feature:nth-child(8){grid-column:span 1}.feature:nth-child(1){grid-column:span 2}.feature:nth-child(4){grid-column:span 2}}
 @media(max-width:520px){.features{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(185px,auto);gap:10px;margin-top:34px}.feature{padding:18px 15px}.feature:nth-child(1){grid-column:span 2;grid-row:span 1;min-height:280px;padding:24px}.feature:nth-child(1) h3{font-size:32px}.feature:nth-child(1) p{max-width:32ch}.feature:nth-child(4),.feature:nth-child(7),.feature:nth-child(8){grid-column:span 1}.feature h3{font-size:23px}.feature p{font-size:11px}.feature .symbol{width:42px;height:42px;font-size:22px}.feature:after{right:12px;bottom:10px;font-size:22px}.intro{padding:70px 16px}}
 @media(min-width:851px){.feature:nth-child(2),.feature:nth-child(3){min-height:185px}.feature:nth-child(5),.feature:nth-child(6){min-height:185px}}
+
+
+/* Full-height hero presentation: enlarge the existing artwork without changing it. */
+@media(min-width:851px){
+  .hero{
+    width:100%;
+    max-width:none;
+    min-height:calc(100svh - 76px);
+    grid-template-columns:minmax(0,1.12fr) minmax(320px,.88fr);
+    gap:clamp(22px,3vw,56px);
+    padding:24px clamp(24px,5vw,84px) 32px;
+  }
+  .hero-art{
+    display:block;
+    width:100%;
+    height:min(86svh,1040px);
+    max-height:none;
+    object-fit:contain;
+    object-position:center;
+    filter:drop-shadow(0 20px 58px rgba(0,0,0,.42));
+  }
+  .hero-copy{max-width:560px}
+}
+@media(max-width:850px){
+  .hero{min-height:calc(100svh - 76px);justify-content:center;padding:22px 20px 42px}
+  .hero-art{width:min(100%,720px);height:auto;max-height:58svh;object-fit:contain;margin:0 auto}
+  .hero-copy{margin:0 auto;max-width:620px}
+}
+@media(max-width:480px){
+  .hero{min-height:auto;padding:18px 12px 48px}
+  .hero-art{width:100%;max-height:52svh;margin:0 auto}
+  .hero-copy{margin:8px auto 0}
+}
