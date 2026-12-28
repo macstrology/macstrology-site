@@ -77,9 +77,9 @@
     questions=all;
     await loadEntries();
     if(entries.some(x=>x.local_date===today()))return;
-    const category=categories[(Math.floor(Date.now()/86400000)+1)%categories.length];
-    const pool=questions.filter(q=>q.category===category);
     const dayNumber=Math.floor(new Date(today()+'T00:00:00Z').getTime()/86400000);
+    const category=categories[(dayNumber+1)%categories.length];
+    const pool=questions.filter(q=>q.category===category);
     activeQuestion=pool[dayNumber%pool.length];
     renderQuestion();
   }
