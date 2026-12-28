@@ -133,3 +133,21 @@
 @media(max-width:560px){
  .hero::after{top:18px;right:18px;width:112px;height:48px}
 }
+
+
+/* Correct the sign-in badge mask: keep it strictly over the hero artwork. */
+.hero::after{
+  top:64px !important;
+  left:auto !important;
+  right:41.5% !important;
+  width:132px !important;
+  height:48px !important;
+  border-radius:999px !important;
+  background:radial-gradient(ellipse at center,#07152d 0%,#061329 78%,rgba(6,19,41,.96) 100%) !important;
+}
+@media(max-width:850px){
+ .hero::after{top:52px !important;right:clamp(18px,7vw,60px) !important;width:124px !important;height:46px !important}
+}
+@media(max-width:560px){
+ .hero::after{top:44px !important;right:18px !important;width:112px !important;height:42px !important}
+}
