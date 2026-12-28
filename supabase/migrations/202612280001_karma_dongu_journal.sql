@@ -7,7 +7,8 @@ create table if not exists public.daily_questions (
   category text not null check (category in ('love','career','mood','motivation','astrology')),
   language text not null default 'tr',
   active boolean not null default true,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint daily_questions_text_language_unique unique(question_text, language)
 );
 
 create index if not exists daily_questions_active_category_idx
