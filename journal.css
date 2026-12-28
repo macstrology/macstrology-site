@@ -69,3 +69,33 @@ footer{padding:48px 24px 38px}
 .karma-empty{padding:18px;border:1px dashed rgba(233,205,169,.28);border-radius:14px;color:var(--gold)}
 @media(max-width:760px){.karma-layout{grid-template-columns:1fr}.karma-aside{min-height:230px}.karma-calendar{grid-template-columns:repeat(6,minmax(0,1fr))}.karma-summary{grid-template-columns:1fr}}
 @media(max-width:480px){.karma-section{padding:65px 16px}.karma-question{padding:18px}.karma-calendar{gap:5px}.karma-day{min-height:48px}.karma-history-head{align-items:flex-start;flex-direction:column}}
+
+/* Karma & Döngü — yetişkin, editoryal günlük deneyimi */
+.karma-lead{max-width:640px;font-size:15px}
+.karma-day-label{margin-top:25px;color:var(--gold);font-size:9px;letter-spacing:2.5px;font-weight:700}
+.karma-question h3{max-width:760px;font-size:clamp(29px,3.4vw,42px);line-height:1.2;margin:14px 0}
+.karma-reflection-answers{display:grid;grid-template-columns:1fr;gap:9px;margin:22px 0}
+.karma-reflection-answers button{text-align:left;border-radius:12px;padding:14px 16px;line-height:1.5;color:#dce3ef}
+.karma-reflection-answers button:before{content:"";display:inline-block;width:7px;height:7px;border:1px solid var(--gold);border-radius:50%;margin:0 12px 1px 0}
+.karma-reflection-answers button.chosen{background:linear-gradient(100deg,rgba(233,205,169,.18),rgba(233,205,169,.07));color:#ffe4c2;box-shadow:inset 3px 0 var(--gold)}
+.karma-reflection-answers button.chosen:before{background:var(--gold);box-shadow:0 0 12px rgba(233,205,169,.7)}
+.karma-followup{margin:22px 0;padding:17px 19px;border-left:2px solid rgba(233,205,169,.55);background:rgba(233,205,169,.045)}
+.karma-followup span{font-size:9px;letter-spacing:2px;color:var(--gold)}
+.karma-followup p{margin:8px 0 0;color:#d9dfeb;font:500 20px/1.4 'Cormorant Garamond',serif}
+.karma-note-label small{color:var(--muted);font-size:10px;font-weight:400}
+.karma-note-label textarea{min-height:112px;line-height:1.7}
+.karma-streak{margin-top:14px;color:#d8c4ac;font-size:11px;border-top:1px solid rgba(233,205,169,.16);padding-top:14px}
+.karma-day.has-entry{background:rgba(233,205,169,.07);color:#f4e5d2}
+.karma-day.has-entry i{font-size:12px}
+.karma-detail-empty{padding:8px 0}.karma-detail-empty span{font-size:11px;color:var(--gold)}.karma-detail-empty p{font-size:12px;color:var(--muted)}
+.karma-answer-display{color:#f0d8b7!important;font-size:13px!important}
+.karma-detail blockquote{margin:12px 0;padding:13px 16px;border-left:2px solid var(--gold);background:rgba(233,205,169,.05);color:#dce3ef;font-size:12px;line-height:1.8}
+.karma-summary{align-items:start}
+.karma-summary-copy h3{font-size:34px}
+.karma-top-theme{padding-top:12px;border-top:1px solid rgba(233,205,169,.14)}
+.karma-top-theme strong{color:var(--gold)}
+.karma-insight-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.karma-insight-grid div{padding:13px 10px;border:1px solid rgba(233,205,169,.15);border-radius:12px;background:rgba(4,13,29,.28)}
+.karma-insight-grid b{display:block;font:500 26px 'Cormorant Garamond',serif;color:var(--gold)}
+.karma-insight-grid span{display:block;font-size:9px;line-height:1.5;color:var(--muted)}
+@media(max-width:480px){.karma-insight-grid{grid-template-columns:1fr 1fr}.karma-reflection-answers button{padding:12px}}
