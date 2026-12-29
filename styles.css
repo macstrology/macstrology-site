@@ -342,3 +342,15 @@
     mask-composite:intersect;
   }
 }
+
+
+/* Seamless hero artwork: use screen blending to dissolve the near-black image canvas into navy. */
+.hero .hero-art{
+  -webkit-mask-image:none!important;
+  mask-image:none!important;
+  -webkit-mask-composite:initial!important;
+  mask-composite:add!important;
+  mix-blend-mode:screen;
+  filter:brightness(.94) saturate(1.04)!important;
+  box-shadow:none!important;
+}
