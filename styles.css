@@ -314,3 +314,31 @@
     mask-image:radial-gradient(ellipse 66% 62% at 50% 50%,#000 48%,rgba(0,0,0,.9) 63%,rgba(0,0,0,.48) 82%,transparent 100%);
   }
 }
+
+
+/* Final hero edge treatment: feather each side independently, not a rectangular vignette. */
+@media(min-width:851px){
+  .hero-art{
+    -webkit-mask-image:
+      linear-gradient(to right, transparent 0%, #000 15%, #000 85%, transparent 100%),
+      linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    -webkit-mask-composite:source-in;
+    mask-image:
+      linear-gradient(to right, transparent 0%, #000 15%, #000 85%, transparent 100%),
+      linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    mask-composite:intersect;
+    filter:none;
+  }
+}
+@media(max-width:850px){
+  .hero-art{
+    -webkit-mask-image:
+      linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%),
+      linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    -webkit-mask-composite:source-in;
+    mask-image:
+      linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%),
+      linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    mask-composite:intersect;
+  }
+}
